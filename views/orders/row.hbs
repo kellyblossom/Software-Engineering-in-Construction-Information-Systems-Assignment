@@ -1,0 +1,47 @@
+<tr>
+    <td class="fw-bold">#{{OrderID}}</td>
+    <td>{{ContractorName}}</td>
+    <td>
+        {{#if isDraft}}
+        <span class="btn btn-sm btn-outline-primary me-1" title="Edit Order Date (HTMX Inline)"
+              hx-get="/orders/edit/{{OrderID}}" hx-target="closest tr" hx-swap="outerHTML">
+            <i class="bi bi-pencil"></i>
+        </span>
+        {{OrderDate}}
+        {{else}}
+        {{OrderDate}} <span class="badge bg-light text-muted border ms-1"><i class="bi bi-lock"></i> Locked</span>
+        {{/if}}
+    </td>
+    <td>
+        <span class="fw-semibold">${{EstimatedTotal}}</span>
+        <span class="small text-muted">({{ItemCount}} items)</span>
+    </td>
+    <td>
+        {{#if isDraft}}<span class="badge bg-secondary">Draft</span>{{/if}}
+        {{#if isPending}}<span class="badge bg-warning text-dark">Pending Quotes</span>{{/if}}
+        {{#if isApproved}}<span class="badge bg-primary">Approved</span>{{/if}}
+        {{#if isShipped}}<span class="badge bg-info text-dark">Shipped</span>{{/if}}
+        {{#if isDelivered}}<span class="badge bg-success">Delivered</span>{{/if}}
+    </td>
+    <td>
+        <div class="d-flex flex-wrap gap-1">
+            <button class="btn btn-sm btn-primary" hx-get="/orders/{{OrderID}}/items" hx-target="#main" hx-push-url="true">
+                <i class="bi bi-cart4 me-1"></i>Cart ({{ItemCount}})
+            </button>
+            {{#if isDraft}}
+            <button class="btn btn-sm btn-warning fw-semibold" hx-post="/orders/send/{{OrderID}}" hx-target="#main">
+                <i class="bi bi-send-fill me-1"></i>Send RFQ
+            </button>
+            <button class="btn btn-sm btn-danger" title="Delete Draft RFQ"
+                    hx-delete="/orders/{{OrderID}}" hx-target="closest tr" hx-swap="outerHTML">
+                <i class="bi bi-trash3-fill"></i>
+            </button>
+            {{/if}}
+            {{#if isShipped}}
+            <button class="btn btn-sm btn-success fw-semibold" hx-post="/orders/{{OrderID}}/confirm-delivery" hx-target="#main">
+                <i class="bi bi-box2-heart-fill me-1"></i>Confirm Site Delivery
+            </button>
+            {{/if}}
+        </div>
+    </td>
+</tr>

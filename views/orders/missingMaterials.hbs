@@ -1,0 +1,6 @@
+{{#each materials}}
+<option value="{{MaterialID}}">#{{MaterialID}} — {{MaterialName}} (Base: ${{BasePrice}} | {{SupplierName}})</option>
+{{/each}}
+{{#unless materials}}
+<option value="">No unadded materials match filter</option>
+{{/unless}}

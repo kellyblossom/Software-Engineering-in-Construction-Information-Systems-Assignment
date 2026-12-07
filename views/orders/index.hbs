@@ -1,105 +1,154 @@
-<h3 class="mb-3"><i class="bi bi-cart-check"></i> Contractor Workspace: RFQs, My Orders & Compare Quotes (Story b & d)</h3>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h3 class="mb-0"><i class="bi bi-cart-check text-primary me-2"></i>Contractor Workspace: RFQs, Cart &amp; Quote Decisions (Story b &amp; d)</h3>
+    {{#if authUser.isContractor}}
+    <span class="badge bg-info text-dark px-3 py-2">
+        <i class="bi bi-building-check me-1"></i>Active Contractor: {{authUser.companyName}}
+    </span>
+    {{/if}}
+</div>
 
-<!-- New Order / new RFQ  -->
-<div class="card mb-4 shadow-sm">
-    <div class="card-header bg-info text-white fw-bold">BC3/BC4: Create New Order / Request for Quotation (Draft)</div>
+<!-- BC3/BC4: Create New Order / RFQ in Draft Status -->
+<div class="card mb-4 shadow-sm border-0">
+    <div class="card-header bg-info text-white fw-bold py-2">
+        <i class="bi bi-plus-circle me-1"></i>BC3/BC4: Create New Request for Quotation (Starts as Editable 'Draft')
+    </div>
     <div class="card-body">
-        <form hx-post="/orders/add" hx-target="#main" class="row g-2">
+        <form hx-post="/orders/add" hx-target="#main" class="row g-2 align-items-end">
             <div class="col-md-5">
+                <label class="form-label small text-muted mb-1">Contractor Company</label>
                 <select name="ContractorID" class="form-select" required>
                     <option value="">-- Select Contractor Company --</option>
                     {{#each contractors}}
-                    <option value="{{CompanyID}}">{{CompanyName}}</option>
+                    <option value="{{CompanyID}}" {{#if isCurrentAuth}}selected{{/if}}>#{{CompanyID}} — {{CompanyName}}</option>
                     {{/each}}
                 </select>
             </div>
-            <div class="col-md-5">
-                <input type="date" name="OrderDate" class="form-control" required>
+            <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">Required Order / RFQ Date</label>
+                <input type="date" name="OrderDate" value="{{today}}" class="form-control" required>
             </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-circle"></i> Create RFQ</button>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-file-earmark-plus me-1"></i>Create Draft RFQ
+                </button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- List of Orders / RFQs (only edit/delete before sending to Supplier) -->
-<h5>My Orders / RFQs (Note: Can only Update/Delete while in 'Draft' before sending to Suppliers!)</h5>
-<table class="table table-bordered bg-white shadow-sm align-middle mb-5">
-    <thead class="table-dark">
-        <tr>
-            <th>Order ID</th>
-            <th>Contractor</th>
-            <th>Order Date (Editable if Draft)</th>
-            <th>Status</th>
-            <th>Manage Cart & RFQ Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        {{#each orders}}
-        <tr>
-            <td class="fw-bold">#{{OrderID}}</td>
-            <td>{{ContractorName}}</td>
-            <td>
-                {{#if isDraft}}
-                <form hx-post="/orders/edit/{{OrderID}}" hx-target="#main" class="d-flex gap-1">
-                    <input type="date" name="OrderDate" value="{{OrderDate}}" class="form-control form-control-sm" required>
-                    <button type="submit" class="btn btn-sm btn-success">Save</button>
-                </form>
-                {{else}}
-                {{OrderDate}} <span class="badge bg-light text-muted border">Locked</span>
-                {{/if}}
-            </td>
-            <td><span class="badge bg-secondary">{{Status}}</span></td>
-            <td class="d-flex gap-2">
-                <button class="btn btn-sm btn-primary" hx-get="/orders/{{OrderID}}/items" hx-target="#main">
-                    <i class="bi bi-cart4"></i> Cart Items
-                </button>
-                {{#if isDraft}}
-                <button class="btn btn-sm btn-warning" hx-post="/orders/send/{{OrderID}}" hx-target="#main">
-                    <i class="bi bi-send-fill"></i> Send RFQ to Suppliers
-                </button>
-                <button class="btn btn-sm btn-danger" hx-post="/orders/delete/{{OrderID}}" hx-target="#main">
-                    <i class="bi bi-trash"></i> Delete
-                </button>
-                {{/if}}
-            </td>
-        </tr>
-        {{/each}}
-    </tbody>
-</table>
+<!-- Filter Bar & List of Orders / RFQs -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h5 class="mb-0">My Orders / RFQs <span class="small text-muted fw-normal">(Editable &amp; Deletable ONLY in 'Draft' before sending!)</span></h5>
+    <div class="d-flex flex-wrap gap-1">
+        {{#if authUser.isContractor}}
+        <button class="btn btn-sm {{#if mineOnly}}btn-dark{{else}}btn-outline-dark{{/if}}"
+                hx-get="/orders?mine={{#if mineOnly}}0{{else}}1{{/if}}" hx-target="#main">
+            <i class="bi bi-funnel me-1"></i>My Company Only
+        </button>
+        {{/if}}
+        <div class="btn-group btn-group-sm">
+            <button class="btn {{#if filterAll}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/orders" hx-target="#main">All</button>
+            <button class="btn {{#if filterDraft}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/orders?status=Draft" hx-target="#main">Draft</button>
+            <button class="btn {{#if filterPending}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/orders?status=Pending" hx-target="#main">Pending</button>
+            <button class="btn {{#if filterApproved}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/orders?status=Approved" hx-target="#main">Approved</button>
+            <button class="btn {{#if filterShipped}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/orders?status=Shipped" hx-target="#main">Shipped</button>
+            <button class="btn {{#if filterDelivered}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/orders?status=Delivered" hx-target="#main">Delivered</button>
+        </div>
+    </div>
+</div>
 
-<!-- BC5: Compare Quotes & Select Winning Supplier (Story d) -->
-<h5><i class="bi bi-award"></i> BC5: Compare Received Quotations & Make Decision (Story d)</h5>
-<table class="table table-bordered bg-white shadow-sm align-middle">
-    <thead class="table-secondary">
-        <tr>
-            <th>Quote ID</th>
-            <th>For Order ID</th>
-            <th>Supplier Company</th>
-            <th>Quoted Total ($)</th>
-            <th>Quote Status</th>
-            <th>Contractor Decision</th>
-        </tr>
-    </thead>
-    <tbody>
-        {{#each quotes}}
-        <tr>
-            <td>#{{QuoteID}}</td>
-            <td class="fw-bold">Order #{{OrderID}}</td>
-            <td>{{SupplierName}}</td>
-            <td class="fw-bold text-success">${{QuotedTotal}}</td>
-            <td><span class="badge bg-info text-dark">{{Status}}</span></td>
-            <td>
-                {{#if isPending}}
-                <button class="btn btn-sm btn-success" hx-post="/orders/approve-quote/{{QuoteID}}/{{OrderID}}" hx-target="#main">
-                    <i class="bi bi-check2-circle"></i> Accept Quote & Approve Order
-                </button>
-                {{else}}
-                <span class="text-muted">Finalized ({{Status}})</span>
-                {{/if}}
-            </td>
-        </tr>
-        {{/each}}
-    </tbody>
-</table>
+<div class="table-responsive mb-5">
+    <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>Order ID</th>
+                <th>Contractor</th>
+                <th>Order Date</th>
+                <th>Cart Estimate</th>
+                <th>Status</th>
+                <th>RFQ &amp; Delivery Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#each orders}}
+                {{> orders/row}}
+            {{/each}}
+            {{#unless orders}}
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">No orders/RFQs found for this filter. Create a Draft RFQ above!</td>
+            </tr>
+            {{/unless}}
+        </tbody>
+    </table>
+</div>
+
+<!-- Dynamic Panel for Inspecting Itemized Quote Breakdown -->
+<div id="quote-detail-panel" class="mb-4"></div>
+
+<!-- BC5: Compare Received Quotations & Make Decision (Story d) -->
+<h5 class="mb-2"><i class="bi bi-award-fill text-warning me-1"></i>BC5: Compare Received Supplier Quotations &amp; Award Contract (Story d)</h5>
+<div class="table-responsive">
+    <table class="table table-bordered table-hover bg-white shadow-sm align-middle">
+        <thead class="table-secondary">
+            <tr>
+                <th>Quote ID</th>
+                <th>For Order</th>
+                <th>Supplier Company</th>
+                <th>Base Estimate</th>
+                <th>Supplier Quoted Total</th>
+                <th>Quote Status</th>
+                <th>Contractor Decision</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#each quotes}}
+            <tr class="{{#if isAccepted}}table-success{{/if}}">
+                <td>#{{QuoteID}}</td>
+                <td>
+                    <span class="fw-bold">Order #{{OrderID}}</span>
+                    <div class="small text-muted">{{ContractorName}}</div>
+                </td>
+                <td>
+                    <div class="fw-semibold">{{SupplierName}}</div>
+                    {{#if hasLineItems}}
+                    <button class="btn btn-link btn-sm p-0 text-decoration-none"
+                            hx-get="/orders/quote-details/{{QuoteID}}" hx-target="#quote-detail-panel">
+                        <i class="bi bi-list-columns-reverse me-1"></i>View {{LineItemCount}} itemized prices
+                    </button>
+                    {{/if}}
+                </td>
+                <td class="text-muted">${{BaseEstimate}}</td>
+                <td>
+                    <span class="fw-bold text-success fs-6">${{QuotedTotal}}</span>
+                    {{#if isLowestBid}}
+                    <span class="badge bg-warning text-dark ms-1"><i class="bi bi-star-fill"></i> Lowest Bid</span>
+                    {{/if}}
+                    {{#if savingsPercent}}
+                    <div class="small text-success">Saves {{savingsPercent}}% vs base</div>
+                    {{/if}}
+                </td>
+                <td>
+                    {{#if isAccepted}}<span class="badge bg-success">Accepted (Winner)</span>{{/if}}
+                    {{#if isRejected}}<span class="badge bg-secondary">Rejected</span>{{/if}}
+                    {{#unless isAccepted}}{{#unless isRejected}}<span class="badge bg-info text-dark">{{Status}}</span>{{/unless}}{{/unless}}
+                </td>
+                <td>
+                    {{#if isPending}}
+                    <button class="btn btn-sm btn-success fw-semibold"
+                            hx-post="/orders/approve-quote/{{QuoteID}}/{{OrderID}}" hx-target="#main">
+                        <i class="bi bi-check2-circle me-1"></i>Accept Quote &amp; Approve
+                    </button>
+                    {{else}}
+                    <span class="small text-muted"><i class="bi bi-lock-fill"></i> Finalized ({{Status}})</span>
+                    {{/if}}
+                </td>
+            </tr>
+            {{/each}}
+            {{#unless quotes}}
+            <tr>
+                <td colspan="7" class="text-center text-muted py-4">No quotations submitted yet. Send an RFQ to Suppliers first!</td>
+            </tr>
+            {{/unless}}
+        </tbody>
+    </table>
+</div>

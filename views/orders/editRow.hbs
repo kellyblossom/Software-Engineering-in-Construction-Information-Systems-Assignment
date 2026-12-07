@@ -1,0 +1,16 @@
+<tr class="table-warning">
+    <td class="fw-bold">#{{OrderID}}</td>
+    <td>{{ContractorName}}</td>
+    <td colspan="4">
+        <form hx-put="/orders/{{OrderID}}" hx-target="closest tr" hx-swap="outerHTML" class="d-flex flex-wrap align-items-center gap-2">
+            <label class="small fw-semibold mb-0">Edit Draft Date:</label>
+            <input type="date" name="OrderDate" value="{{OrderDate}}" class="form-control form-control-sm" style="max-width: 180px;" required>
+            <button type="submit" name="action" value="update" class="btn btn-sm btn-success" title="Save">
+                <i class="bi bi-check-lg"></i> Save
+            </button>
+            <button type="submit" name="action" value="cancel" class="btn btn-sm btn-secondary" title="Cancel" formnovalidate>
+                <i class="bi bi-x-lg"></i> Cancel
+            </button>
+        </form>
+    </td>
+</tr>

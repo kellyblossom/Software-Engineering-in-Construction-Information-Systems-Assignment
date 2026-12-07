@@ -1,0 +1,30 @@
+<div class="card shadow-sm border-warning mb-3">
+    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center fw-bold">
+        <span><i class="bi bi-receipt-cutoff me-2"></i>Itemized Price Breakdown — Quote #{{quote.QuoteID}} by {{quote.SupplierName}} (Order #{{quote.OrderID}})</span>
+        <button type="button" class="btn-close" aria-label="Close" onclick="this.closest('.card').remove()"></button>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-sm table-striped mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Material</th>
+                    <th>Requested Qty</th>
+                    <th>Catalog Base Price</th>
+                    <th>Quoted Unit Price</th>
+                    <th>Quoted Line Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each lineItems}}
+                <tr>
+                    <td>#{{MaterialID}} — {{MaterialName}}</td>
+                    <td>{{Quantity}}</td>
+                    <td class="text-muted">${{CatalogBasePrice}}</td>
+                    <td class="fw-bold text-primary">${{QuotedUnitPrice}}</td>
+                    <td class="fw-bold text-success">${{QuotedLineTotal}}</td>
+                </tr>
+                {{/each}}
+            </tbody>
+        </table>
+    </div>
+</div>
