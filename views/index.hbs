@@ -167,58 +167,63 @@
     </style>
 </head>
 <body class="bg-light">
+    <!-- Global HTMX 4 Toast Container (<hx-partial hx-target="#toast">) -->
+    <div id="toast" class="position-fixed top-0 end-0 p-3" style="z-index: 1090; max-width: 440px;"></div>
+
     <header class="marketplace-header text-white shadow-sm">
         <div class="marketplace-utility">
             <div class="container-lg d-flex justify-content-between align-items-center py-2">
                 <div class="d-flex flex-wrap gap-3">
-                    <a href="#" hx-get="/supplier" hx-target="#main">Supplier</a>
-                    <a href="#" hx-get="/companies" hx-target="#main">Join as a Partner</a>
-                    <a href="#" hx-get="/materials" hx-target="#main">Browse Materials</a>
+                    <a href="/supplier" hx-get="/supplier" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">Supplier Center</a>
+                    <a href="/auth/signup?role=Supplier" hx-get="/auth/signup?role=Supplier" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">Start Selling</a>
+                    <a href="/materials" hx-get="/materials" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">Browse Materials</a>
                 </div>
-                <a class="d-none d-sm-inline" href="#" hx-get="/companies" hx-target="#main">
-                    <i class="bi bi-building me-1"></i>Partner Accounts
-                </a>
+                <div class="d-flex align-items-center gap-3">
+                    <a class="d-none d-sm-inline" href="/companies" hx-get="/companies" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
+                        <i class="bi bi-building me-1"></i>Partner Directory
+                    </a>
+                </div>
             </div>
         </div>
 
         <div class="container-lg py-3">
             <div class="d-flex align-items-center gap-3 gap-lg-4">
-                <a class="navbar-brand fw-bold text-white mb-0 flex-shrink-0" href="#" hx-get="/" hx-target="#main">
+                <a class="navbar-brand fw-bold text-white mb-0 flex-shrink-0" href="/" hx-get="/" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
                     <i class="bi bi-buildings-fill text-warning"></i> Build-Sync
                 </a>
 
-                <form class="marketplace-search input-group" hx-get="/materials" hx-target="#main">
+                <form class="marketplace-search input-group" hx-get="/materials" hx-target="#main" hx-push-url="true">
                     <input class="form-control" type="search" name="keyword" placeholder="Search construction materials..." aria-label="Search construction materials">
                     <button class="btn px-3" type="submit" aria-label="Search">
                         <i class="bi bi-search"></i>
                     </button>
                 </form>
 
-                <a class="text-white fs-4 px-1" href="#" hx-get="/orders" hx-target="#main" aria-label="Contractor " title="Contractor ">
+                <a class="text-white fs-4 px-1" href="/orders" hx-get="/orders" hx-target="#main" hx-push-url="true" aria-label="Contractor RFQs" title="Contractor RFQs & Cart">
                     <i class="bi bi-cart3"></i>
                 </a>
 
-                <div class="dropdown">
-                    <button class="btn btn-outline-light" type="button" id="accountMenu"
-                            data-bs-toggle="dropdown" aria-expanded="false"
-                            aria-label="Account Profile & Settings" title="Account Profile & Settings">
-                        <i class="bi bi-person-gear" aria-hidden="true"></i>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="accountMenu">
-                        <li>
-                            <a class="dropdown-item" href="#" hx-get="/companies" hx-target="#main">
-                                Account Profile & Settings
-                            </a>
-                        </li>
-                    </ul>
+                <div id="auth-header-slot" class="flex-shrink-0">
+                    {{> auth/headerBadge}}
                 </div>
             </div>
 
             <nav class="d-flex flex-wrap gap-3 pt-3 small" aria-label="Main navigation">
-                <a class="text-white text-decoration-none" href="#" hx-get="/" hx-target="#main">Dashboard</a>
-                <a class="text-white text-decoration-none" href="#" hx-get="/materials" hx-target="#main">Materials</a>
-                <a class="text-white text-decoration-none" href="#" hx-get="/orders" hx-target="#main">Contractor </a>
-                <a class="text-white text-decoration-none" href="#" hx-get="/supplier" hx-target="#main">Supplier </a>
+                <a class="text-white text-decoration-none" href="/" hx-get="/" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
+                    <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                </a>
+                <a class="text-white text-decoration-none" href="/materials" hx-get="/materials" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
+                    <i class="bi bi-box-seam me-1"></i>Materials
+                </a>
+                <a class="text-white text-decoration-none" href="/orders" hx-get="/orders" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Contractor RFQs
+                </a>
+                <a class="text-white text-decoration-none" href="/supplier" hx-get="/supplier" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
+                    <i class="bi bi-truck me-1"></i>Supplier Quotes
+                </a>
+                <a class="text-white text-decoration-none" href="/companies" hx-get="/companies" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
+                    <i class="bi bi-buildings me-1"></i>Companies
+                </a>
             </nav>
         </div>
     </header>
@@ -232,7 +237,7 @@
                         <div class="text-uppercase small fw-semibold mb-2">Build with trusted partners</div>
                         <h1 class="display-6 fw-bold mb-2">Your next project starts here</h1>
                         <p class="mb-4 text-white-50">Discover materials, compare supplier quotes, and keep every order moving.</p>
-                        <a class="btn btn-warning fw-semibold" href="#" hx-get="/materials" hx-target="#main">
+                        <a class="btn btn-warning fw-semibold" href="/materials" hx-get="/materials" hx-target="#main" hx-push-url="true">
                             Explore the catalog <i class="bi bi-arrow-right ms-1"></i>
                         </a>
                         <div class="hero-accent small mt-3"><i class="bi bi-check-circle me-1"></i>One place for construction procurement</div>
@@ -241,7 +246,7 @@
             </div>
             <div class="col-lg-4 d-flex flex-column gap-2">
                 <a class="marketplace-promo rounded-2 p-3 p-md-4 text-white text-decoration-none d-flex align-items-center"
-                   href="#" hx-get="/supplier" hx-target="#main">
+                   href="/supplier" hx-get="/supplier" hx-target="#main" hx-push-url="true">
                     <img class="promo-image" src="/images/supplier-partners.svg" alt="Supplier materials in a warehouse">
                     <div>
                         <div class="small text-uppercase fw-semibold">For suppliers</div>
@@ -250,7 +255,7 @@
                     </div>
                 </a>
                 <a class="marketplace-promo marketplace-promo-alt rounded-2 p-3 p-md-4 text-white text-decoration-none d-flex align-items-center"
-                   href="#" hx-get="/orders" hx-target="#main">
+                   href="/orders" hx-get="/orders" hx-target="#main" hx-push-url="true">
                     <img class="promo-image" src="/images/contractor-project.svg" alt="Contractor reviewing a construction project">
                     <div>
                         <div class="small text-uppercase fw-semibold">For contractors</div>
@@ -264,41 +269,52 @@
         <section class="bg-white rounded-2 shadow-sm py-3 px-2 mb-4" aria-label="Quick links">
             <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-6 g-2 text-center">
                 <div class="col">
-                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="#" hx-get="/materials" hx-target="#main">
+                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="/materials" hx-get="/materials" hx-target="#main" hx-push-url="true">
                         <span class="shortcut-icon"><i class="bi bi-box-seam"></i></span><span class="small">Materials Catalog</span>
                     </a>
                 </div>
                 <div class="col">
-                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="#" hx-get="/orders" hx-target="#main">
+                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="/orders" hx-get="/orders" hx-target="#main" hx-push-url="true">
                         <span class="shortcut-icon"><i class="bi bi-file-earmark-text"></i></span><span class="small">Orders & Quotes</span>
                     </a>
                 </div>
                 <div class="col">
-                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="#" hx-get="/supplier" hx-target="#main">
+                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="/supplier" hx-get="/supplier" hx-target="#main" hx-push-url="true">
                         <span class="shortcut-icon"><i class="bi bi-truck"></i></span><span class="small">Supplier Center</span>
                     </a>
                 </div>
                 <div class="col">
-                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="#" hx-get="/companies" hx-target="#main">
+                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="/companies" hx-get="/companies" hx-target="#main" hx-push-url="true">
                         <span class="shortcut-icon"><i class="bi bi-buildings"></i></span><span class="small">Partner Accounts</span>
                     </a>
                 </div>
                 <div class="col">
-                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="#" hx-get="/" hx-target="#main">
+                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="/" hx-get="/" hx-target="#main" hx-push-url="true">
                         <span class="shortcut-icon"><i class="bi bi-speedometer2"></i></span><span class="small">Project Dashboard</span>
                     </a>
                 </div>
                 <div class="col">
-                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="#" hx-get="/companies" hx-target="#main">
-                        <span class="shortcut-icon"><i class="bi bi-person-plus"></i></span><span class="small">Become a Partner</span>
+                    <a class="marketplace-shortcut d-flex flex-column align-items-center gap-2 p-2" href="/auth/login" hx-get="/auth/login" hx-target="#main" hx-push-url="true">
+                        <span class="shortcut-icon"><i class="bi bi-person-lock"></i></span><span class="small">Login / Demo Role</span>
                     </a>
                 </div>
             </div>
         </section>
 
-        <div id="main">
+        <div id="main" {{#where}} hx-trigger="load" hx-get="{{.}}" {{/where}} hx-history-elt>
+            {{#if where}}
+            <div class="text-center py-5 text-muted">
+                <div class="spinner-border text-primary spinner-border-sm me-2" role="status"></div>
+                Loading requested workspace...
+            </div>
+            {{else}}
             {{> dashboard}}
+            {{/if}}
         </div>
     </main>
+
+    <footer class="container-lg py-4 text-center text-muted small border-top mt-4">
+        Build-Sync Construction Material Procurement Platform &bull; CT5805701 Software Engineering in Construction Information Systems
+    </footer>
 </body>
 </html>

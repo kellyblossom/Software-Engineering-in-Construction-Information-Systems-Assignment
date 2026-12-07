@@ -3,6 +3,9 @@ const db = require('mysql2');
 const cookieParser = require('cookie-parser');
 const { engine } = require('express-handlebars');
 
+const configs = require('./config');
+const { getAuthUser, ensureSchema } = require('./routes/dbHelper');
+
 const app = express();
 
 app.engine('hbs', engine({
@@ -14,57 +17,117 @@ app.set('view engine', 'hbs');
 app.set('views', './views');
 
 app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser('buildsync_secret'));
+app.use(cookieParser(configs.cookieSecret));
 app.use(express.static("public"));
 app.use(express.static("node_modules/htmx.org/dist"));
 app.use(express.static("node_modules/bootstrap/dist/css"));
 app.use(express.static("node_modules/bootstrap/dist/js"));
 app.use(express.static("node_modules/bootstrap-icons/font"));
 
-const configs = require('./config');
-const connection = db.createConnection(configs.db);
+// Use MySQL Connection Pool for resilient HTMX concurrent requests (HTMX Lab Section 9.4)
+const connection = db.createPool(configs.db);
 
-connection.connect((err) => {
+connection.query('SELECT 1', (err) => {
     if (err) {
         console.log("Error connecting to database: ", err);
-        process.exit();
+        process.exit(1);
     } else {
-        console.log("Connected to BuildSync database!");
+        console.log("Connected to BuildSync database pool!");
+        ensureSchema(connection, () => {
+            console.log("BuildSync Assignment 5 schema & seed verified.");
+        });
     }
 });
 
-// Route Main page & Project Manager Dashboard (D3, D2 on Sitemap)
-app.get('/', (req, res) => {
-    let statsSQL = `
-        SELECT 
+function decorateOrderFlags(orders) {
+    return (orders || []).map((o) => ({
+        ...o,
+        isDraft: o.Status === 'Draft',
+        isPending: o.Status === 'Pending',
+        isApproved: o.Status === 'Approved',
+        isShipped: o.Status === 'Shipped',
+        isDelivered: o.Status === 'Delivered'
+    }));
+}
+
+function loadDashboardViewData(req, callback) {
+    const validStatuses = ['Draft', 'Pending', 'Approved', 'Shipped', 'Delivered'];
+    const statusFilter = validStatuses.includes(req.query.status) ? req.query.status : '';
+
+    const statsSQL = `
+        SELECT
             (SELECT COUNT(*) FROM MATERIAL_MVP) AS totalMaterials,
             (SELECT COUNT(*) FROM ORDER_MVP) AS totalOrders,
+            (SELECT COUNT(*) FROM ORDER_MVP WHERE Status = 'Pending') AS openRfqs,
             (SELECT COUNT(*) FROM QUOTE_MVP) AS totalQuotes,
-            (SELECT COUNT(*) FROM COMPANY_MVP) AS totalCompanies`;
-    let trackingSQL = `
+            (SELECT COUNT(*) FROM COMPANY_MVP WHERE CompanyID <> 999999999) AS totalCompanies,
+            COALESCE((SELECT SUM(QuotedTotal) FROM QUOTE_MVP WHERE Status = 'Accepted'), 0) AS contractedValue`;
+
+    const whereClause = statusFilter ? 'WHERE o.Status = ?' : '';
+    const params = statusFilter ? [statusFilter] : [];
+    const trackingSQL = `
         SELECT o.OrderID, o.OrderDate, o.Status, c.CompanyName AS ContractorName,
-               (SELECT COUNT(*) FROM QUOTE_MVP q WHERE q.OrderID = o.OrderID) AS QuoteCount
+               (SELECT COUNT(*) FROM QUOTE_MVP q WHERE q.OrderID = o.OrderID) AS QuoteCount,
+               (SELECT s.CompanyName FROM QUOTE_MVP q2 JOIN COMPANY_MVP s ON q2.SupplierID = s.CompanyID
+                WHERE q2.OrderID = o.OrderID AND q2.Status = 'Accepted' LIMIT 1) AS WinningSupplier,
+               (SELECT ROUND(q3.QuotedTotal, 2) FROM QUOTE_MVP q3
+                WHERE q3.OrderID = o.OrderID AND q3.Status = 'Accepted' LIMIT 1) AS AcceptedTotal
         FROM ORDER_MVP o
         LEFT JOIN COMPANY_MVP c ON o.ContractorID = c.CompanyID
-        ORDER BY o.OrderID DESC LIMIT 10`;
+        ${whereClause}
+        ORDER BY o.OrderID DESC LIMIT 15`;
 
     connection.query(statsSQL, (err, stats) => {
-        connection.query(trackingSQL, (err2, orders) => {
-            const viewData = {
+        connection.execute(trackingSQL, params, (err2, orders) => {
+            const activeStatus = statusFilter || 'All';
+            callback({
                 title: 'Build-Sync Procurement Platform',
-                stats: stats ? stats[0] : {},
-                orders: orders || []
-            };
-            if (req.get("HX-Request")) {
-                res.render('dashboard', viewData);
-            } else {
-                res.render('index', viewData);
-            }
+                authUser: getAuthUser(req),
+                activeStatus,
+                filterAll: activeStatus === 'All',
+                filterDraft: activeStatus === 'Draft',
+                filterPending: activeStatus === 'Pending',
+                filterApproved: activeStatus === 'Approved',
+                filterShipped: activeStatus === 'Shipped',
+                filterDelivered: activeStatus === 'Delivered',
+                stats: stats && stats[0] ? stats[0] : {},
+                orders: decorateOrderFlags(orders)
+            });
         });
+    });
+}
+
+// Route Main page & Project Manager Dashboard (D3, D2 on Sitemap)
+app.get(['/', '/dashboard'], (req, res) => {
+    loadDashboardViewData(req, (viewData) => {
+        if (req.get("HX-Request") && !req.get("HX-History-Restore-Request")) {
+            res.render('dashboard', viewData);
+        } else {
+            res.render('index', viewData);
+        }
     });
 });
 
-// Router following Sitemap
+app.get('/favicon.ico', (req, res) => res.status(204).end());
+
+// Wildcard Route for Full-Page Reload & Browser Back/Forward History Restore (HTMX Lab Section 5 & 9.2)
+app.get(/.*/, (req, res, next) => {
+    if (req.get("HX-Request") && !req.get("HX-History-Restore-Request")) {
+        next();
+    } else {
+        res.render('index', {
+            title: 'Build-Sync Procurement Platform',
+            authUser: getAuthUser(req),
+            where: req.url
+        });
+    }
+});
+
+// Routers following Sitemap
+const auth = require('./routes/auth');
+auth.connection = connection;
+app.use('/auth', auth);
+
 const materials = require('./routes/materials');
 materials.connection = connection;
 app.use('/materials', materials);
@@ -81,6 +144,6 @@ const companies = require('./routes/companies');
 companies.connection = connection;
 app.use('/companies', companies);
 
-app.listen(80, function () {
-    console.log('Build-Sync Web Server listening on port 80!');
+app.listen(configs.port, function () {
+    console.log(`Build-Sync Web Server listening on port ${configs.port}!`);
 });

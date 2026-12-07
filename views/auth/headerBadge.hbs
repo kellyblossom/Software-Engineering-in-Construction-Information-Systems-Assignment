@@ -1,0 +1,57 @@
+{{#if authUser}}
+<div class="d-flex align-items-center gap-2">
+    <span class="badge {{#if authUser.isContractor}}bg-info text-dark{{else}}bg-warning text-dark{{/if}} px-2 py-1">
+        <i class="bi {{#if authUser.isContractor}}bi-building-check{{else}}bi-truck{{/if}} me-1"></i>{{authUser.companyType}}
+    </span>
+    <span class="small text-white fw-semibold d-none d-md-inline">{{authUser.companyName}}</span>
+    <div class="dropdown">
+        <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-check-fill"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow">
+            <li class="px-3 py-2 small border-bottom">
+                <div class="fw-bold">{{authUser.companyName}}</div>
+                <div class="text-muted">{{authUser.email}} ({{authUser.role}})</div>
+            </li>
+            {{#if authUser.isContractor}}
+            <li>
+                <a class="dropdown-item" href="/orders" hx-get="/orders" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-file-earmark-spreadsheet me-2"></i>Contractor RFQs & Quotes
+                </a>
+            </li>
+            {{else}}
+            <li>
+                <a class="dropdown-item" href="/supplier" hx-get="/supplier" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-receipt me-2"></i>Supplier Quotes & Orders
+                </a>
+            </li>
+            {{/if}}
+            <li>
+                <a class="dropdown-item" href="/companies" hx-get="/companies" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-gear me-2"></i>Company Profile & Partners
+                </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+                <button class="dropdown-item text-primary" hx-post="/auth/demo/{{#if authUser.isContractor}}Supplier{{else}}Contractor{{/if}}" hx-target="#main">
+                    <i class="bi bi-arrow-left-right me-2"></i>Quick Switch to {{#if authUser.isContractor}}Supplier{{else}}Contractor{{/if}} Demo
+                </button>
+            </li>
+            <li>
+                <button class="dropdown-item text-danger" hx-post="/auth/logout" hx-target="#main">
+                    <i class="bi bi-box-arrow-right me-2"></i>Sign Out
+                </button>
+            </li>
+        </ul>
+    </div>
+</div>
+{{else}}
+<div class="d-flex align-items-center gap-2">
+    <a class="btn btn-sm btn-outline-light" href="/auth/login" hx-get="/auth/login" hx-target="#main" hx-push-url="true">
+        <i class="bi bi-box-arrow-in-right me-1"></i>Login
+    </a>
+    <a class="btn btn-sm btn-warning fw-semibold text-dark d-none d-sm-inline-block" href="/auth/signup" hx-get="/auth/signup" hx-target="#main" hx-push-url="true">
+        Sign Up
+    </a>
+</div>
+{{/if}}
