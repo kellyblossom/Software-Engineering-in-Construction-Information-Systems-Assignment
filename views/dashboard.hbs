@@ -1,66 +1,107 @@
-<!-- Quick Links & Banner Overview theo Sitemap -->
+<!-- Quick Links & Role Context Banner (Sitemap D1-D4) -->
 <div class="p-4 mb-4 bg-white rounded-3 shadow-sm border-start border-warning border-5">
-    <h3 class="fw-bold">Build-Sync Construction Material Procurement Platform</h3>
-    <p class="text-muted mb-3">B2B Supply Chain & Quotation Management System for Contractors and Suppliers</p>
-    <div class="d-flex flex-wrap gap-2">
-        <button class="btn btn-primary" hx-get="/materials" hx-target="#main">
-            <i class="bi bi-tools"></i> Material Management (Materials Engineer)
-        </button>
-        <button class="btn btn-info text-white" hx-get="/orders" hx-target="#main">
-            <i class="bi bi-file-earmark-spreadsheet"></i> Contractor RFQs & Cart
-        </button>
-        <button class="btn btn-warning" hx-get="/supplier" hx-target="#main">
-            <i class="bi bi-receipt"></i> Supplier Quotes & Received Orders
-        </button>
-        <button class="btn btn-secondary" hx-get="/companies" hx-target="#main">
-            <i class="bi bi-building-add"></i> Sign Up / Start Selling
-        </button>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+            <h3 class="fw-bold mb-1">Build-Sync Construction Material Procurement Platform</h3>
+            <p class="text-muted mb-3">
+                {{#if authUser}}
+                Signed in as <strong>{{authUser.companyName}}</strong> (<span class="badge {{#if authUser.isContractor}}bg-info text-dark{{else}}bg-warning text-dark{{/if}}">{{authUser.companyType}}</span> &bull; {{authUser.email}})
+                {{else}}
+                B2B Supply Chain, RFQ Bidding &amp; Delivery Tracking System for General Contractors and Material Suppliers
+                {{/if}}
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" hx-get="/materials" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-tools me-1"></i>Material Catalog (Story a)
+                </button>
+                <button class="btn btn-info text-white" hx-get="/orders" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Contractor RFQs &amp; Quotes (Story b &amp; d)
+                </button>
+                <button class="btn btn-warning" hx-get="/supplier" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-receipt me-1"></i>Supplier Bidding &amp; Dispatch (Story c)
+                </button>
+                {{#unless authUser}}
+                <button class="btn btn-outline-dark" hx-get="/auth/login" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Login / 1-Click Demo Role
+                </button>
+                {{/unless}}
+            </div>
+        </div>
+        <div class="d-flex flex-column gap-1">
+            <span class="small text-muted fw-semibold text-uppercase">Quick Role Switch</span>
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn {{#if authUser.isContractor}}btn-info{{else}}btn-outline-secondary{{/if}}"
+                        hx-post="/auth/demo/Contractor" hx-target="#main">
+                    <i class="bi bi-building-check me-1"></i>Contractor Demo
+                </button>
+                <button type="button" class="btn {{#if authUser.isSupplier}}btn-warning{{else}}btn-outline-secondary{{/if}}"
+                        hx-post="/auth/demo/Supplier" hx-target="#main">
+                    <i class="bi bi-truck me-1"></i>Supplier Demo
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 
-<!-- D3: Project Manager Dashboard -->
+<!-- D3: Project Manager Dashboard KPIs -->
 <div class="row g-3 mb-4 text-center">
-    <div class="col-md-3">
-        <div class="card shadow-sm border-0 bg-primary text-white p-3">
-            <h2>{{stats.totalMaterials}}</h2>
-            <div>Catalog Materials</div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm border-0 bg-primary text-white p-3 h-100">
+            <h2 class="fw-bold mb-1">{{stats.totalMaterials}}</h2>
+            <div class="small">Catalog Materials</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card shadow-sm border-0 bg-info text-white p-3">
-            <h2>{{stats.totalOrders}}</h2>
-            <div>Contractor Orders / RFQs</div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm border-0 bg-info text-white p-3 h-100">
+            <h2 class="fw-bold mb-1">{{stats.totalOrders}}</h2>
+            <div class="small">Total Orders / RFQs ({{stats.openRfqs}} Open)</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card shadow-sm border-0 bg-warning text-dark p-3">
-            <h2>{{stats.totalQuotes}}</h2>
-            <div>Submitted Quotes</div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm border-0 bg-warning text-dark p-3 h-100">
+            <h2 class="fw-bold mb-1">{{stats.totalQuotes}}</h2>
+            <div class="small">Submitted Supplier Quotes</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card shadow-sm border-0 bg-success text-white p-3">
-            <h2>{{stats.totalCompanies}}</h2>
-            <div>Partner Companies</div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm border-0 bg-success text-white p-3 h-100">
+            <h2 class="fw-bold mb-1">${{stats.contractedValue}}</h2>
+            <div class="small">Approved Contract Value ({{stats.totalCompanies}} Partners)</div>
         </div>
     </div>
 </div>
 
-<!-- D2: Order & Delivery Tracking -->
-<div class="card shadow-sm">
-    <div class="card-header bg-dark text-white fw-bold">
-        <i class="bi bi-truck"></i> Live Order & RFQ Status Tracking (Procurement Officer & Supplier)
+<!-- D2: Live Order, Quotation & Delivery Tracking -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+        <div class="fw-bold">
+            <i class="bi bi-truck text-warning me-2"></i>Live Procurement, RFQ &amp; Delivery Status Tracking (D2)
+        </div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Filter orders by status">
+            <button type="button" class="btn {{#if filterAll}}btn-warning{{else}}btn-outline-light{{/if}}"
+                    hx-get="/dashboard" hx-target="#main" hx-swap="innerHTML show:none">All</button>
+            <button type="button" class="btn {{#if filterDraft}}btn-warning{{else}}btn-outline-light{{/if}}"
+                    hx-get="/dashboard?status=Draft" hx-target="#main" hx-swap="innerHTML show:none">Draft</button>
+            <button type="button" class="btn {{#if filterPending}}btn-warning{{else}}btn-outline-light{{/if}}"
+                    hx-get="/dashboard?status=Pending" hx-target="#main" hx-swap="innerHTML show:none">Pending RFQ</button>
+            <button type="button" class="btn {{#if filterApproved}}btn-warning{{else}}btn-outline-light{{/if}}"
+                    hx-get="/dashboard?status=Approved" hx-target="#main" hx-swap="innerHTML show:none">Approved</button>
+            <button type="button" class="btn {{#if filterShipped}}btn-warning{{else}}btn-outline-light{{/if}}"
+                    hx-get="/dashboard?status=Shipped" hx-target="#main" hx-swap="innerHTML show:none">Shipped</button>
+            <button type="button" class="btn {{#if filterDelivered}}btn-warning{{else}}btn-outline-light{{/if}}"
+                    hx-get="/dashboard?status=Delivered" hx-target="#main" hx-swap="innerHTML show:none">Delivered</button>
+        </div>
     </div>
-    <div class="card-body p-0">
+    <div class="card-body p-0 table-responsive">
         <table class="table table-hover mb-0 align-middle">
             <thead class="table-light">
                 <tr>
                     <th>Order ID</th>
                     <th>Contractor</th>
                     <th>Order Date</th>
-                    <th>Received Quotes</th>
-                    <th>Current Status</th>
-                    <th>Action</th>
+                    <th>Bids &amp; Winning Supplier</th>
+                    <th>Lifecycle Status</th>
+                    <th class="text-end pe-3">Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -69,15 +110,33 @@
                     <td class="fw-bold">#{{OrderID}}</td>
                     <td>{{ContractorName}}</td>
                     <td>{{OrderDate}}</td>
-                    <td><span class="badge bg-secondary">{{QuoteCount}} quotes</span></td>
-                    <td><span class="badge bg-primary">{{Status}}</span></td>
                     <td>
-                        <button class="btn btn-sm btn-outline-primary" hx-get="/orders/{{OrderID}}/items" hx-target="#main">
-                            View Details
+                        <span class="badge bg-secondary me-1">{{QuoteCount}} quotes</span>
+                        {{#if WinningSupplier}}
+                        <span class="small text-success fw-semibold">
+                            <i class="bi bi-award-fill"></i> {{WinningSupplier}} (${{AcceptedTotal}})
+                        </span>
+                        {{/if}}
+                    </td>
+                    <td>
+                        {{#if isDraft}}<span class="badge bg-secondary">Draft (Editable)</span>{{/if}}
+                        {{#if isPending}}<span class="badge bg-warning text-dark">Pending Quotations</span>{{/if}}
+                        {{#if isApproved}}<span class="badge bg-primary">Approved (Awaiting Dispatch)</span>{{/if}}
+                        {{#if isShipped}}<span class="badge bg-info text-dark">Shipped (In Transit)</span>{{/if}}
+                        {{#if isDelivered}}<span class="badge bg-success">Delivered on Site</span>{{/if}}
+                    </td>
+                    <td class="text-end pe-3">
+                        <button class="btn btn-sm btn-outline-primary" hx-get="/orders/{{OrderID}}/items" hx-target="#main" hx-push-url="true">
+                            <i class="bi bi-eye me-1"></i>Inspect Order
                         </button>
                     </td>
                 </tr>
                 {{/each}}
+                {{#unless orders}}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">No orders match the selected status filter.</td>
+                </tr>
+                {{/unless}}
             </tbody>
         </table>
     </div>

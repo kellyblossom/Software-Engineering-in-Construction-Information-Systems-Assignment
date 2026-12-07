@@ -1,62 +1,321 @@
 const express = require('express');
 const app = express.Router();
+const {
+    toastPartial,
+    sendToastError,
+    getAuthUser,
+    renderWithToast
+} = require('./dbHelper');
 
-function renderSupplierWorkspace(req, res, errorMsg = null) {
-    let openOrdersSQL = `
+function renderSupplierWorkspace(req, res, toastMsg = null, toastType = 'success') {
+    const authUser = getAuthUser(req);
+    const mineOnly = req.query.mine === '1' && authUser && authUser.isSupplier;
+
+    const openOrdersSQL = `
         SELECT o.OrderID, o.OrderDate, o.Status, c.CompanyName AS ContractorName,
-               (SELECT SUM(Quantity * UnitPrice) FROM ORDER_ITEM_MVP oi WHERE oi.OrderID = o.OrderID) AS EstimatedTotal
+               (SELECT COUNT(*) FROM ORDER_ITEM_MVP oi WHERE oi.OrderID = o.OrderID) AS ItemCount,
+               ROUND(COALESCE((SELECT SUM(oi.Quantity * oi.UnitPrice) FROM ORDER_ITEM_MVP oi WHERE oi.OrderID = o.OrderID), 0), 2) AS EstimatedTotal,
+               (SELECT COUNT(*) FROM QUOTE_MVP q WHERE q.OrderID = o.OrderID) AS BidCount
         FROM ORDER_MVP o
         LEFT JOIN COMPANY_MVP c ON o.ContractorID = c.CompanyID
-        WHERE o.Status IN ('Pending', 'Approved')
-        ORDER BY o.OrderID DESC`;
+        WHERE o.Status = 'Pending'
+        ORDER BY o.OrderID DESC
+        LIMIT 25`;
 
-    let quotesSQL = `
-        SELECT q.*, s.CompanyName AS SupplierName, (q.Status = 'Pending') AS isPending
+    const quoteParams = [];
+    const quoteWhere = mineOnly ? 'WHERE q.SupplierID = ?' : '';
+    if (mineOnly) quoteParams.push(authUser.companyId);
+
+    const quotesSQL = `
+        SELECT q.QuoteID, q.OrderID, q.SupplierID,
+               ROUND(q.QuotedTotal, 2) AS QuotedTotal, q.Status,
+               s.CompanyName AS SupplierName,
+               o.Status AS OrderStatus,
+               c.CompanyName AS ContractorName,
+               (SELECT COUNT(*) FROM QUOTE_ITEM_PHASE2 qi WHERE qi.QuoteID = q.QuoteID) AS LineItemCount
         FROM QUOTE_MVP q
         LEFT JOIN COMPANY_MVP s ON q.SupplierID = s.CompanyID
-        ORDER BY q.QuoteID DESC`;
+        LEFT JOIN ORDER_MVP o ON q.OrderID = o.OrderID
+        LEFT JOIN COMPANY_MVP c ON o.ContractorID = c.CompanyID
+        ${quoteWhere}
+        ORDER BY q.QuoteID DESC
+        LIMIT 30`;
+
+    const fulfillmentParams = [];
+    const fulfillmentWhere = mineOnly ? "AND q.SupplierID = ?" : "";
+    if (mineOnly) fulfillmentParams.push(authUser.companyId);
+
+    const fulfillmentSQL = `
+        SELECT o.OrderID, o.OrderDate, o.Status AS OrderStatus,
+               c.CompanyName AS ContractorName,
+               s.CompanyName AS SupplierName,
+               q.QuoteID, ROUND(q.QuotedTotal, 2) AS QuotedTotal
+        FROM QUOTE_MVP q
+        JOIN ORDER_MVP o ON q.OrderID = o.OrderID
+        LEFT JOIN COMPANY_MVP c ON o.ContractorID = c.CompanyID
+        LEFT JOIN COMPANY_MVP s ON q.SupplierID = s.CompanyID
+        WHERE q.Status = 'Accepted' AND o.Status IN ('Approved', 'Shipped', 'Delivered') ${fulfillmentWhere}
+        ORDER BY o.OrderID DESC
+        LIMIT 20`;
 
     app.connection.query(openOrdersSQL, (err, receivedOrders) => {
-        app.connection.query("SELECT * FROM COMPANY_MVP WHERE CompanyType='Supplier'", (err2, suppliers) => {
-            app.connection.query(quotesSQL, (err3, quotes) => {
-                res.render('supplier/index', {
-                    receivedOrders: receivedOrders || [],
-                    suppliers: suppliers || [],
-                    quotes: quotes || [],
-                    errorMsg: errorMsg
+        if (err) return sendToastError(res, err);
+        app.connection.query("SELECT CompanyID, CompanyName FROM COMPANY_MVP WHERE CompanyType='Supplier' AND CompanyID <> 999999999 ORDER BY CompanyID ASC LIMIT 100", (err2, suppliers) => {
+            app.connection.execute(quotesSQL, quoteParams, (err3, rawQuotes) => {
+                app.connection.execute(fulfillmentSQL, fulfillmentParams, (err4, awardedOrders) => {
+                    const suppliersWithSelected = (suppliers || []).map((s) => ({
+                        ...s,
+                        isCurrentAuth: Boolean(authUser && authUser.isSupplier && authUser.companyId === s.CompanyID)
+                    }));
+
+                    const quotes = (rawQuotes || []).map((q) => ({
+                        ...q,
+                        isPending: q.Status === 'Pending' && q.OrderStatus === 'Pending',
+                        isAccepted: q.Status === 'Accepted',
+                        isRejected: q.Status === 'Rejected',
+                        hasLineItems: q.LineItemCount > 0
+                    }));
+
+                    const fulfillments = (awardedOrders || []).map((f) => ({
+                        ...f,
+                        isApproved: f.OrderStatus === 'Approved',
+                        isShipped: f.OrderStatus === 'Shipped',
+                        isDelivered: f.OrderStatus === 'Delivered'
+                    }));
+
+                    renderWithToast(res, 'supplier/index', {
+                        authUser,
+                        mineOnly,
+                        receivedOrders: receivedOrders || [],
+                        suppliers: suppliersWithSelected,
+                        quotes,
+                        fulfillments
+                    }, toastMsg, toastType);
                 });
             });
         });
     });
 }
 
-// READ Supplier Workspace
+// 1. READ Supplier Workspace (Story c & Delivery Dispatch)
 app.get(['/', ''], (req, res) => {
     renderSupplierWorkspace(req, res);
 });
 
-// CREATE Quote (Supplier sends quotation to contractor)
+// 2. Load Interactive Line-Item Quotation Builder for an Open RFQ (Phase 2 QUOTE_ITEM_PHASE2)
+app.get('/rfq/:orderID/quote-form', (req, res) => {
+    const authUser = getAuthUser(req);
+    const orderID = req.params.orderID;
+
+    const orderSQL = `
+        SELECT o.OrderID, o.OrderDate, o.Status, c.CompanyName AS ContractorName
+        FROM ORDER_MVP o
+        LEFT JOIN COMPANY_MVP c ON o.ContractorID = c.CompanyID
+        WHERE o.OrderID = ?`;
+    const itemsSQL = `
+        SELECT oi.MaterialID, oi.Quantity, ROUND(oi.UnitPrice, 2) AS BasePrice,
+               ROUND(oi.Quantity * oi.UnitPrice, 2) AS BaseSubtotal,
+               m.MaterialName
+        FROM ORDER_ITEM_MVP oi
+        JOIN MATERIAL_MVP m ON oi.MaterialID = m.MaterialID
+        WHERE oi.OrderID = ?
+        ORDER BY oi.MaterialID ASC`;
+
+    app.connection.execute(orderSQL, [orderID], (err, oRows) => {
+        if (err || !oRows || oRows.length === 0) return sendToastError(res, err || 'RFQ not found.');
+        app.connection.execute(itemsSQL, [orderID], (err2, items) => {
+            if (err2) return sendToastError(res, err2);
+            app.connection.query("SELECT CompanyID, CompanyName FROM COMPANY_MVP WHERE CompanyType='Supplier' AND CompanyID <> 999999999 ORDER BY CompanyID ASC LIMIT 100", (err3, suppliers) => {
+                const suppliersWithSelected = (suppliers || []).map((s) => ({
+                    ...s,
+                    isCurrentAuth: Boolean(authUser && authUser.isSupplier && authUser.companyId === s.CompanyID)
+                }));
+                const defaultTotal = (items || []).reduce((acc, it) => acc + (parseFloat(it.BaseSubtotal) || 0), 0).toFixed(2);
+                res.render('supplier/orderQuoteForm', {
+                    order: oRows[0],
+                    items: items || [],
+                    suppliers: suppliersWithSelected,
+                    defaultTotal
+                });
+            });
+        });
+    });
+});
+
+// 3a. CREATE Quick Lump-Sum Quote (Story c)
 app.post('/quote/add', (req, res) => {
-    let SQL = "INSERT INTO QUOTE_MVP (OrderID, SupplierID, QuotedTotal, Status) VALUES (?, ?, ?, 'Pending')";
-    let params = [req.body.OrderID, req.body.SupplierID, req.body.QuotedTotal];
-    app.connection.execute(SQL, params, (err) => {
-        renderSupplierWorkspace(req, res, err ? err.sqlMessage : null);
+    const authUser = getAuthUser(req);
+    const orderId = req.body.OrderID;
+    const supplierId = req.body.SupplierID || (authUser && authUser.isSupplier ? authUser.companyId : null);
+    const quotedTotal = parseFloat(req.body.QuotedTotal);
+
+    if (!orderId || !supplierId || isNaN(quotedTotal) || quotedTotal <= 0) {
+        return sendToastError(res, 'Please select an Open RFQ, a Supplier company, and enter a valid Quoted Total (> 0).');
+    }
+
+    const SQL = "INSERT INTO QUOTE_MVP (OrderID, SupplierID, QuotedTotal, Status) VALUES (?, ?, ?, 'Pending')";
+    app.connection.execute(SQL, [orderId, supplierId, quotedTotal], (err, result) => {
+        if (err) return sendToastError(res, err);
+        renderSupplierWorkspace(req, res, `Submitted Quotation #${result.insertId} ($${quotedTotal.toFixed(2)}) for Order #${orderId}!`);
     });
 });
 
-// UPDATE Quote Price
-app.post('/quote/edit/:id', (req, res) => {
-    let SQL = "UPDATE QUOTE_MVP SET QuotedTotal=? WHERE QuoteID=? AND Status='Pending'";
-    app.connection.execute(SQL, [req.body.QuotedTotal, req.params.id], (err) => {
-        renderSupplierWorkspace(req, res, err ? err.sqlMessage : null);
-    });
+// 3b. CREATE Itemized Line-Item Quote inside MySQL Transaction (QUOTE_MVP + QUOTE_ITEM_PHASE2)
+app.post('/quote/add-itemized', (req, res) => {
+    const authUser = getAuthUser(req);
+    const orderId = req.body.OrderID;
+    const supplierId = req.body.SupplierID || (authUser && authUser.isSupplier ? authUser.companyId : null);
+
+    if (!orderId || !supplierId) {
+        return sendToastError(res, 'Please select your Supplier company to submit this itemized quotation.');
+    }
+
+    app.connection.execute(
+        "SELECT MaterialID, Quantity, UnitPrice FROM ORDER_ITEM_MVP WHERE OrderID = ?",
+        [orderId],
+        (iErr, orderItems) => {
+            if (iErr) return sendToastError(res, iErr);
+            if (!orderItems || orderItems.length === 0) {
+                return sendToastError(res, 'This RFQ has no material items to price.');
+            }
+
+            let computedTotal = 0;
+            const lineInserts = [];
+            for (const item of orderItems) {
+                const fieldKey = `unitPrice_${item.MaterialID}`;
+                let unitBid = parseFloat(req.body[fieldKey]);
+                if (isNaN(unitBid) || unitBid <= 0) {
+                    unitBid = parseFloat(item.UnitPrice) || 1;
+                }
+                computedTotal += unitBid * item.Quantity;
+                lineInserts.push([item.MaterialID, unitBid]);
+            }
+
+            app.connection.getConnection((connErr, conn) => {
+                if (connErr) return sendToastError(res, connErr);
+
+                conn.beginTransaction((txErr) => {
+                    if (txErr) {
+                        conn.release();
+                        return sendToastError(res, txErr);
+                    }
+
+                    conn.execute(
+                        "INSERT INTO QUOTE_MVP (OrderID, SupplierID, QuotedTotal, Status) VALUES (?, ?, ?, 'Pending')",
+                        [orderId, supplierId, computedTotal],
+                        (qErr, qRes) => {
+                            if (qErr) {
+                                return conn.rollback(() => { conn.release(); sendToastError(res, qErr); });
+                            }
+
+                            const quoteId = qRes.insertId;
+                            let idx = 0;
+                            function insertNextLine() {
+                                if (idx >= lineInserts.length) {
+                                    return conn.commit((cErr) => {
+                                        conn.release();
+                                        if (cErr) return sendToastError(res, cErr);
+                                        renderSupplierWorkspace(
+                                            req,
+                                            res,
+                                            `Submitted Itemized Quotation #${quoteId} (${lineInserts.length} priced items, Total $${computedTotal.toFixed(2)}) for RFQ #${orderId}!`
+                                        );
+                                    });
+                                }
+                                const [matId, unitBid] = lineInserts[idx++];
+                                conn.execute(
+                                    "INSERT INTO QUOTE_ITEM_PHASE2 (QuoteID, MaterialID, QuotedUnitPrice) VALUES (?, ?, ?)",
+                                    [quoteId, matId, unitBid],
+                                    (lErr) => {
+                                        if (lErr) {
+                                            return conn.rollback(() => { conn.release(); sendToastError(res, lErr); });
+                                        }
+                                        insertNextLine();
+                                    }
+                                );
+                            }
+                            insertNextLine();
+                        }
+                    );
+                });
+            });
+        }
+    );
 });
 
-// DELETE Quote
-app.post('/quote/delete/:id', (req, res) => {
-    let SQL = "DELETE FROM QUOTE_MVP WHERE QuoteID=? AND Status='Pending'";
-    app.connection.execute(SQL, [req.params.id], (err) => {
-        renderSupplierWorkspace(req, res, err ? err.sqlMessage : null);
+// 4. UPDATE Quote Price (HTMX PUT & fallback POST while Status = 'Pending')
+function handleUpdateQuote(req, res) {
+    const quoteId = req.params.id;
+    const total = parseFloat(req.body.QuotedTotal);
+    if (isNaN(total) || total <= 0) {
+        return sendToastError(res, 'Quoted total must be greater than 0.');
+    }
+    const SQL = "UPDATE QUOTE_MVP SET QuotedTotal = ? WHERE QuoteID = ? AND Status = 'Pending'";
+    app.connection.execute(SQL, [total, quoteId], (err, result) => {
+        if (err) return sendToastError(res, err);
+        if (result.affectedRows === 0) {
+            return sendToastError(res, 'Quotation is already finalized and cannot be modified.');
+        }
+        renderSupplierWorkspace(req, res, `Updated Quotation #${quoteId} to $${total.toFixed(2)}.`);
+    });
+}
+
+app.put('/quote/:id', handleUpdateQuote);
+app.post('/quote/edit/:id', handleUpdateQuote);
+
+// 5. DELETE / Withdraw Quote (HTMX DELETE row swap & fallback POST while Status = 'Pending')
+function handleDeleteQuote(req, res, swapEmptyRow) {
+    const quoteId = req.params.id;
+    app.connection.getConnection((connErr, conn) => {
+        if (connErr) return sendToastError(res, connErr);
+
+        conn.beginTransaction((txErr) => {
+            if (txErr) {
+                conn.release();
+                return sendToastError(res, txErr);
+            }
+            conn.execute("DELETE FROM QUOTE_ITEM_PHASE2 WHERE QuoteID = ?", [quoteId], (e1) => {
+                if (e1) {
+                    return conn.rollback(() => { conn.release(); sendToastError(res, e1); });
+                }
+                conn.execute("DELETE FROM QUOTE_MVP WHERE QuoteID = ? AND Status = 'Pending'", [quoteId], (e2, result) => {
+                    if (e2) {
+                        return conn.rollback(() => { conn.release(); sendToastError(res, e2); });
+                    }
+                    if (result.affectedRows === 0) {
+                        return conn.rollback(() => {
+                            conn.release();
+                            sendToastError(res, 'Only Pending quotations can be withdrawn.');
+                        });
+                    }
+                    conn.commit((cErr) => {
+                        conn.release();
+                        if (cErr) return sendToastError(res, cErr);
+                        if (swapEmptyRow) {
+                            res.send(toastPartial(`Withdrew Quotation #${quoteId}.`, 'warning'));
+                        } else {
+                            renderSupplierWorkspace(req, res, `Withdrew Quotation #${quoteId}.`, 'warning');
+                        }
+                    });
+                });
+            });
+        });
+    });
+}
+
+app.delete('/quote/:id', (req, res) => handleDeleteQuote(req, res, true));
+app.post('/quote/delete/:id', (req, res) => handleDeleteQuote(req, res, false));
+
+// 6. Delivery Fulfillment (D2): Supplier dispatches shipment ('Approved' -> 'Shipped')
+app.post('/orders/:orderID/ship', (req, res) => {
+    const orderID = req.params.orderID;
+    const SQL = "UPDATE ORDER_MVP SET Status = 'Shipped' WHERE OrderID = ? AND Status = 'Approved'";
+    app.connection.execute(SQL, [orderID], (err, result) => {
+        if (err) return sendToastError(res, err);
+        if (result.affectedRows === 0) {
+            return sendToastError(res, 'Order must be in Approved status to dispatch shipment.');
+        }
+        renderSupplierWorkspace(req, res, `Dispatched shipment for Order #${orderID}! Status is now 'Shipped' (awaiting contractor site confirmation).`);
     });
 });
 

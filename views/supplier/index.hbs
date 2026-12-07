@@ -1,107 +1,216 @@
-<h3 class="mb-3"><i class="bi bi-truck"></i> Supplier Workspace: Received Orders & Manage Quotes (Story c)</h3>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h3 class="mb-0"><i class="bi bi-truck text-warning me-2"></i>Supplier Workspace: Open RFQs, Bidding &amp; Dispatch (Story c)</h3>
+    <div class="d-flex align-items-center gap-2">
+        {{#if authUser.isSupplier}}
+        <span class="badge bg-warning text-dark px-3 py-2">
+            <i class="bi bi-shop me-1"></i>Active Supplier: {{authUser.companyName}}
+        </span>
+        <button class="btn btn-sm {{#if mineOnly}}btn-dark{{else}}btn-outline-dark{{/if}}"
+                hx-get="/supplier?mine={{#if mineOnly}}0{{else}}1{{/if}}" hx-target="#main">
+            <i class="bi bi-funnel me-1"></i>My Quotes &amp; Orders Only
+        </button>
+        {{/if}}
+    </div>
+</div>
 
-<!-- BS3: Received Orders from Contractors -->
-<h5>BS3: Received Orders / RFQs Waiting for Quotation</h5>
-<table class="table table-bordered bg-white shadow-sm align-middle mb-4">
-    <thead class="table-dark">
-        <tr>
-            <th>Order / RFQ ID</th>
-            <th>Contractor</th>
-            <th>Order Date</th>
-            <th>Estimated Base Value ($)</th>
-            <th>Status</th>
-            <th>Inspect Items</th>
-        </tr>
-    </thead>
-    <tbody>
-        {{#each receivedOrders}}
-        <tr>
-            <td class="fw-bold">#{{OrderID}}</td>
-            <td>{{ContractorName}}</td>
-            <td>{{OrderDate}}</td>
-            <td>${{EstimatedTotal}}</td>
-            <td><span class="badge bg-warning text-dark">{{Status}}</span></td>
-            <td>
-                <button class="btn btn-sm btn-outline-info" hx-get="/orders/{{OrderID}}/items" hx-target="#main">
-                    View Requested Materials
-                </button>
-            </td>
-        </tr>
-        {{/each}}
-    </tbody>
-</table>
+<!-- BS3: Received Open RFQs from Contractors -->
+<h5 class="mb-2"><i class="bi bi-inbox-fill text-primary me-1"></i>BS3: Open Contractor RFQs Waiting for Quotation</h5>
+<div class="table-responsive mb-4">
+    <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>RFQ / Order ID</th>
+                <th>Contractor</th>
+                <th>Order Date</th>
+                <th>Items &amp; Base Estimate</th>
+                <th>Current Bids</th>
+                <th>Inspect &amp; Quote Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#each receivedOrders}}
+            <tr>
+                <td class="fw-bold">#{{OrderID}}</td>
+                <td>{{ContractorName}}</td>
+                <td>{{OrderDate}}</td>
+                <td>
+                    <span class="fw-semibold">${{EstimatedTotal}}</span>
+                    <span class="small text-muted">({{ItemCount}} items)</span>
+                </td>
+                <td><span class="badge bg-secondary">{{BidCount}} quotes</span></td>
+                <td class="d-flex flex-wrap gap-1">
+                    <button class="btn btn-sm btn-warning fw-semibold"
+                            hx-get="/supplier/rfq/{{OrderID}}/quote-form"
+                            hx-target="#supplier-quote-builder">
+                        <i class="bi bi-calculator me-1"></i>Quote Line Items
+                    </button>
+                    <button class="btn btn-sm btn-outline-info text-dark"
+                            hx-get="/orders/{{OrderID}}/items" hx-target="#main" hx-push-url="true">
+                        <i class="bi bi-eye me-1"></i>Inspect Cart
+                    </button>
+                </td>
+            </tr>
+            {{/each}}
+            {{#unless receivedOrders}}
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">No open RFQs waiting for quotation right now.</td>
+            </tr>
+            {{/unless}}
+        </tbody>
+    </table>
+</div>
 
-<!-- D4: Form Gửi Báo Giá (Send Quotation) -->
-<div class="card mb-4 shadow-sm">
-    <div class="card-header bg-warning text-dark fw-bold">D4: Submit Quotation for an Order / RFQ</div>
+<!-- Dynamic Container for Interactive Itemized Quotation Builder -->
+<div id="supplier-quote-builder" class="mb-4"></div>
+
+<!-- D4: Quick Lump-Sum Quotation Form -->
+<div class="card mb-4 shadow-sm border-0">
+    <div class="card-header bg-warning text-dark fw-bold py-2">
+        <i class="bi bi-send-check-fill me-1"></i>D4: Quick Submit Lump-Sum Quotation (Or click "Quote Line Items" above for itemized pricing)
+    </div>
     <div class="card-body">
-        <form hx-post="/supplier/quote/add" hx-target="#main" class="row g-2">
+        <form hx-post="/supplier/quote/add" hx-target="#main" class="row g-2 align-items-end">
             <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">Target Open RFQ</label>
                 <select name="OrderID" class="form-select" required>
-                    <option value="">-- Select Received Order/RFQ --</option>
+                    <option value="">-- Select Open Order / RFQ --</option>
                     {{#each receivedOrders}}
-                    <option value="{{OrderID}}">Order #{{OrderID}} ({{ContractorName}})</option>
+                    <option value="{{OrderID}}">Order #{{OrderID}} — {{ContractorName}} (Est: ${{EstimatedTotal}})</option>
                     {{/each}}
                 </select>
             </div>
             <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">Bidding Supplier Company</label>
                 <select name="SupplierID" class="form-select" required>
-                    <option value="">-- Select Your Supplier Company --</option>
+                    <option value="">-- Select Supplier Company --</option>
                     {{#each suppliers}}
-                    <option value="{{CompanyID}}">{{CompanyName}}</option>
+                    <option value="{{CompanyID}}" {{#if isCurrentAuth}}selected{{/if}}>#{{CompanyID}} — {{CompanyName}}</option>
                     {{/each}}
                 </select>
             </div>
             <div class="col-md-3">
-                <input type="number" step="0.01" name="QuotedTotal" class="form-control" placeholder="Your Quoted Total ($)" required>
+                <label class="form-label small text-muted mb-1">Your Quoted Total ($)</label>
+                <input type="number" step="0.01" min="0.01" name="QuotedTotal" class="form-control" placeholder="e.g. 12500.00" required>
             </div>
             <div class="col-md-1">
-                <button type="submit" class="btn btn-dark w-100">Send</button>
+                <button type="submit" class="btn btn-dark w-100 fw-semibold">Send</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Quản lý các Báo giá đã gửi (CRUD Quotes) -->
-<h5>Manage Submitted Quotations</h5>
-<table class="table table-bordered bg-white shadow-sm align-middle">
-    <thead class="table-secondary">
-        <tr>
-            <th>Quote ID</th>
-            <th>Order ID</th>
-            <th>Supplier</th>
-            <th>Quoted Total ($)</th>
-            <th>Status</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        {{#each quotes}}
-        <tr>
-            <td>#{{QuoteID}}</td>
-            <td>Order #{{OrderID}}</td>
-            <td>{{SupplierName}}</td>
-            <td>
-                {{#if isPending}}
-                <form hx-post="/supplier/quote/edit/{{QuoteID}}" hx-target="#main" class="d-flex gap-1">
-                    <input type="number" step="0.01" name="QuotedTotal" value="{{QuotedTotal}}" class="form-control form-control-sm">
-                    <button type="submit" class="btn btn-sm btn-success">Update</button>
-                </form>
-                {{else}}
-                ${{QuotedTotal}}
-                {{/if}}
-            </td>
-            <td><span class="badge bg-info text-dark">{{Status}}</span></td>
-            <td>
-                {{#if isPending}}
-                <button class="btn btn-sm btn-danger" hx-post="/supplier/quote/delete/{{QuoteID}}" hx-target="#main">
-                    <i class="bi bi-trash"></i> Withdraw
-                </button>
-                {{else}}
-                <span class="text-muted">Locked</span>
-                {{/if}}
-            </td>
-        </tr>
-        {{/each}}
-    </tbody>
-</table>
+<!-- Manage Submitted Quotations (CRUD Quotes) -->
+<h5 class="mb-2"><i class="bi bi-clipboard2-data-fill text-info me-1"></i>Manage Submitted Quotations</h5>
+<div class="table-responsive mb-5">
+    <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
+        <thead class="table-secondary">
+            <tr>
+                <th>Quote ID</th>
+                <th>Order / Contractor</th>
+                <th>Supplier</th>
+                <th style="width: 240px;">Quoted Total ($)</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#each quotes}}
+            <tr class="{{#if isAccepted}}table-success{{/if}}">
+                <td>
+                    #{{QuoteID}}
+                    {{#if hasLineItems}}
+                    <span class="badge bg-light text-dark border ms-1" title="Includes itemized unit prices">{{LineItemCount}} items</span>
+                    {{/if}}
+                </td>
+                <td>
+                    <span class="fw-bold">Order #{{OrderID}}</span>
+                    <div class="small text-muted">{{ContractorName}}</div>
+                </td>
+                <td>{{SupplierName}}</td>
+                <td>
+                    {{#if isPending}}
+                    <form hx-put="/supplier/quote/{{QuoteID}}" hx-target="#main" class="d-flex gap-1">
+                        <input type="number" step="0.01" min="0.01" name="QuotedTotal" value="{{QuotedTotal}}" class="form-control form-control-sm" required>
+                        <button type="submit" class="btn btn-sm btn-success" title="Update Quote Price">Update</button>
+                    </form>
+                    {{else}}
+                    <span class="fw-bold">${{QuotedTotal}}</span>
+                    {{/if}}
+                </td>
+                <td>
+                    {{#if isAccepted}}<span class="badge bg-success">Accepted (Won)</span>{{/if}}
+                    {{#if isRejected}}<span class="badge bg-secondary">Rejected</span>{{/if}}
+                    {{#unless isAccepted}}{{#unless isRejected}}<span class="badge bg-info text-dark">{{Status}}</span>{{/unless}}{{/unless}}
+                </td>
+                <td>
+                    {{#if isPending}}
+                    <button class="btn btn-sm btn-danger"
+                            hx-delete="/supplier/quote/{{QuoteID}}"
+                            hx-target="closest tr" hx-swap="outerHTML">
+                        <i class="bi bi-trash3-fill me-1"></i>Withdraw
+                    </button>
+                    {{else}}
+                    <span class="small text-muted"><i class="bi bi-lock-fill"></i> Locked</span>
+                    {{/if}}
+                </td>
+            </tr>
+            {{/each}}
+            {{#unless quotes}}
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">No quotations submitted yet.</td>
+            </tr>
+            {{/unless}}
+        </tbody>
+    </table>
+</div>
+
+<!-- D2: Awarded Contracts & Shipment Dispatch -->
+<h5 class="mb-2"><i class="bi bi-box-seam-fill text-success me-1"></i>D2: Awarded Contracts &amp; Delivery Fulfillment</h5>
+<div class="table-responsive">
+    <table class="table table-bordered table-hover bg-white shadow-sm align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Order ID</th>
+                <th>Contractor Buyer</th>
+                <th>Winning Supplier</th>
+                <th>Contract Value</th>
+                <th>Delivery Status</th>
+                <th>Fulfillment Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#each fulfillments}}
+            <tr>
+                <td class="fw-bold">#{{OrderID}}</td>
+                <td>{{ContractorName}}</td>
+                <td>{{SupplierName}} (Quote #{{QuoteID}})</td>
+                <td class="fw-bold text-success">${{QuotedTotal}}</td>
+                <td>
+                    {{#if isApproved}}<span class="badge bg-primary">Approved — Ready to Ship</span>{{/if}}
+                    {{#if isShipped}}<span class="badge bg-info text-dark">Shipped — In Transit</span>{{/if}}
+                    {{#if isDelivered}}<span class="badge bg-success">Delivered &amp; Verified</span>{{/if}}
+                </td>
+                <td>
+                    {{#if isApproved}}
+                    <button class="btn btn-sm btn-primary fw-semibold"
+                            hx-post="/supplier/orders/{{OrderID}}/ship" hx-target="#main">
+                        <i class="bi bi-truck me-1"></i>Dispatch Shipment
+                    </button>
+                    {{/if}}
+                    {{#if isShipped}}
+                    <span class="small text-info fw-semibold"><i class="bi bi-clock-history me-1"></i>Awaiting Contractor Site Confirmation</span>
+                    {{/if}}
+                    {{#if isDelivered}}
+                    <span class="small text-success fw-semibold"><i class="bi bi-check-all me-1"></i>Fulfilled</span>
+                    {{/if}}
+                </td>
+            </tr>
+            {{/each}}
+            {{#unless fulfillments}}
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">No awarded orders awaiting shipment yet.</td>
+            </tr>
+            {{/unless}}
+        </tbody>
+    </table>
+</div>

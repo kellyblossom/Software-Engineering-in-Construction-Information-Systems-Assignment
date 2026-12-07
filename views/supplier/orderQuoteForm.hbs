@@ -1,0 +1,62 @@
+<div class="card shadow border-primary">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-2">
+        <span class="fw-bold">
+            <i class="bi bi-calculator-fill me-2"></i>Itemized Line-Item Quotation Builder — RFQ #{{order.OrderID}} ({{order.ContractorName}})
+        </span>
+        <button type="button" class="btn-close btn-close-white" aria-label="Close" onclick="this.closest('.card').remove()"></button>
+    </div>
+    <div class="card-body">
+        <form hx-post="/supplier/quote/add-itemized" hx-target="#main">
+            <input type="hidden" name="OrderID" value="{{order.OrderID}}">
+            <div class="row g-2 align-items-center mb-3">
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold mb-1">Bidding Supplier Company *</label>
+                    <select name="SupplierID" class="form-select form-select-sm" required>
+                        <option value="">-- Select Your Supplier Company --</option>
+                        {{#each suppliers}}
+                        <option value="{{CompanyID}}" {{#if isCurrentAuth}}selected{{/if}}>#{{CompanyID}} — {{CompanyName}}</option>
+                        {{/each}}
+                    </select>
+                </div>
+                <div class="col-md-6 text-md-end small text-muted pt-md-3">
+                    Enter your offered unit price for each requested material below (Catalog Base Total: <strong>${{defaultTotal}}</strong>).
+                </div>
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Material</th>
+                            <th>Requested Qty</th>
+                            <th>Catalog Base Price ($)</th>
+                            <th style="width: 220px;">Your Quoted Unit Price ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each items}}
+                        <tr>
+                            <td class="fw-semibold">#{{MaterialID}} — {{MaterialName}}</td>
+                            <td>{{Quantity}}</td>
+                            <td class="text-muted">${{BasePrice}} (Sub: ${{BaseSubtotal}})</td>
+                            <td>
+                                <input type="number" step="0.01" min="0.01"
+                                       name="unitPrice_{{MaterialID}}"
+                                       value="{{BasePrice}}"
+                                       class="form-control form-control-sm" required>
+                            </td>
+                        </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="this.closest('.card').remove()">Cancel</button>
+                <button type="submit" class="btn btn-sm btn-success fw-bold px-3">
+                    <i class="bi bi-send-fill me-1"></i>Submit Itemized Quotation (Saves QUOTE_MVP &amp; QUOTE_ITEM_PHASE2)
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
