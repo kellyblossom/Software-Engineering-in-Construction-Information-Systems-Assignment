@@ -1,0 +1,432 @@
+/* ============================================================================
+   Build-Sync — Matte Pastel Deep Green × Vintage Coquette Theme
+   ============================================================================ */
+
+:root {
+    --bs-primary: #3f5e4d;
+    --bs-primary-rgb: 63, 94, 77;
+    --bs-secondary: #7e9486;
+    --bs-secondary-rgb: 126, 148, 134;
+    --bs-success: #557a64;
+    --bs-success-rgb: 85, 122, 100;
+    --bs-info: #8aa79a;
+    --bs-info-rgb: 138, 167, 154;
+    --bs-warning: #d8a7b1;
+    --bs-warning-rgb: 216, 167, 177;
+    --bs-danger: #b56b76;
+    --bs-danger-rgb: 181, 107, 118;
+    --bs-dark: #2f463a;
+    --bs-dark-rgb: 47, 70, 58;
+    --bs-light: #faf6f0;
+    --bs-light-rgb: 250, 246, 240;
+
+    --coq-green-deep: #2f463a;
+    --coq-green-matte: #3f5e4d;
+    --coq-green-sage: #6d8b78;
+    --coq-green-mist: #e7efe9;
+    --coq-cream: #faf6f0;
+    --coq-ivory: #fffdf9;
+    --coq-blush: #f4e2e6;
+    --coq-rose: #d8a7b1;
+    --coq-rose-deep: #a76e7a;
+    --coq-champagne: #efe5d5;
+    --coq-ink: #324038;
+    --coq-muted: #6e7b73;
+    --coq-border: #e3d8cd;
+}
+
+body.bg-light,
+body {
+    background-color: var(--coq-cream) !important;
+    background-image:
+        radial-gradient(circle at 12% 10%, rgba(216, 167, 177, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 88% 18%, rgba(109, 139, 120, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(239, 229, 213, 0.45) 0%, transparent 45%);
+    color: var(--coq-ink);
+    font-family: "Quicksand", "Segoe UI", system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.01em;
+}
+
+h1, h2, h3, h4, h5, .navbar-brand, .display-6 {
+    font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+    letter-spacing: 0.015em;
+}
+
+.navbar-brand {
+    font-size: 1.55rem;
+    font-weight: 700;
+}
+
+/* Header & Navigation — Matte Deep Sage Green with Delicate Blush Accents */
+.marketplace-header {
+    background: linear-gradient(135deg, #355042 0%, #3f5e4d 55%, #4d6f5c 100%) !important;
+    border-bottom: 3px double rgba(244, 226, 230, 0.45);
+}
+
+.marketplace-utility {
+    background: var(--coq-green-deep) !important;
+    border-bottom: 1px dashed rgba(244, 226, 230, 0.25);
+}
+
+.marketplace-utility a {
+    color: #efe9e0 !important;
+    transition: color 0.2s ease;
+}
+
+.marketplace-utility a:hover {
+    color: var(--coq-blush) !important;
+}
+
+.marketplace-header nav a {
+    color: #f6efe7 !important;
+    padding: 0.2rem 0.45rem;
+    border-radius: 999px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.marketplace-header nav a:hover {
+    background-color: rgba(244, 226, 230, 0.18);
+    color: #fff !important;
+}
+
+/* Search Bar — Creamy Ivory with Coquette Blush Button */
+.marketplace-search .form-control {
+    background-color: var(--coq-ivory);
+    color: var(--coq-ink);
+    border-radius: 999px 0 0 999px !important;
+    padding-left: 1.1rem;
+}
+
+.marketplace-search .btn {
+    border-color: var(--coq-rose) !important;
+    background: var(--coq-rose) !important;
+    color: var(--coq-green-deep) !important;
+    border-radius: 0 999px 999px 0 !important;
+}
+
+.marketplace-search .btn:hover {
+    background: #cca0aa !important;
+}
+
+/* Hero & Promo Cards — Soft Vintage Botanical Matte Palette */
+.marketplace-hero {
+    background: linear-gradient(118deg, #344e40 0%, #486957 58%, #779482 100%) !important;
+    border-radius: 20px !important;
+    border: 1px solid rgba(244, 226, 230, 0.35);
+    box-shadow: 0 12px 28px rgba(47, 70, 58, 0.14);
+}
+
+.marketplace-hero::after {
+    background: linear-gradient(90deg, rgba(47, 70, 58, 0.94) 0%, rgba(63, 94, 77, 0.78) 52%, rgba(63, 94, 77, 0.14) 100%) !important;
+}
+
+.marketplace-hero .hero-accent {
+    color: var(--coq-blush) !important;
+    font-style: italic;
+}
+
+.marketplace-promo {
+    background: linear-gradient(125deg, #9d6b76 0%, #c89aa4 100%) !important;
+    border-radius: 18px !important;
+    border: 1px solid rgba(255, 253, 249, 0.35);
+    box-shadow: 0 8px 20px rgba(157, 107, 118, 0.14);
+}
+
+.marketplace-promo::after {
+    background: linear-gradient(90deg, rgba(145, 96, 108, 0.93) 0%, rgba(182, 130, 141, 0.78) 62%, rgba(200, 154, 164, 0.18) 100%) !important;
+}
+
+.marketplace-promo-alt {
+    background: linear-gradient(125deg, #4b6b59 0%, #7d9b89 100%) !important;
+    box-shadow: 0 8px 20px rgba(63, 94, 77, 0.14);
+}
+
+.marketplace-promo-alt::after {
+    background: linear-gradient(90deg, rgba(59, 87, 72, 0.93) 0%, rgba(92, 124, 105, 0.78) 62%, rgba(125, 155, 137, 0.18) 100%) !important;
+}
+
+/* Quick Links Ribbon Bar — Lace-inspired Vintage Card */
+section[aria-label="Quick links"] {
+    background: var(--coq-ivory) !important;
+    border: 1px solid var(--coq-border) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 8px 24px rgba(63, 94, 77, 0.06) !important;
+}
+
+.marketplace-shortcut .shortcut-icon {
+    border: 1.5px dashed #cfaab3 !important;
+    border-radius: 50% !important;
+    color: var(--coq-green-matte) !important;
+    background: linear-gradient(145deg, #fffdf9, #f7ebee) !important;
+}
+
+.marketplace-shortcut:hover .shortcut-icon {
+    background: var(--coq-green-matte) !important;
+    color: #fffdf9 !important;
+    border-style: solid !important;
+    border-color: var(--coq-rose) !important;
+    transform: translateY(-3px);
+}
+
+/* Cards, Alerts & Vintage Panels */
+.card {
+    background-color: var(--coq-ivory);
+    border: 1px solid var(--coq-border) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 6px 20px rgba(63, 94, 77, 0.06) !important;
+    overflow: hidden;
+}
+
+.card-header {
+    border-bottom: 1px dashed rgba(227, 216, 205, 0.85) !important;
+}
+
+.bg-white {
+    background-color: var(--coq-ivory) !important;
+}
+
+.bg-light {
+    background-color: #f6f0e8 !important;
+}
+
+/* Soft Matte Pastel Semantic Color Remaps (Zero Harsh Neon!) */
+.bg-primary {
+    background-color: var(--coq-green-matte) !important;
+}
+
+.bg-dark {
+    background-color: var(--coq-green-deep) !important;
+}
+
+.bg-info {
+    background-color: #7c9b8c !important;
+}
+
+.bg-warning {
+    background-color: var(--coq-blush) !important;
+    color: var(--coq-green-deep) !important;
+}
+
+.bg-success {
+    background-color: #5b826b !important;
+}
+
+.bg-secondary {
+    background-color: #8f9e95 !important;
+}
+
+.bg-danger {
+    background-color: #b56b76 !important;
+}
+
+.text-primary {
+    color: var(--coq-green-matte) !important;
+}
+
+.text-warning {
+    color: #c98f9c !important;
+}
+
+.text-success {
+    color: #486e58 !important;
+}
+
+.text-danger {
+    color: #a75d68 !important;
+}
+
+.text-muted {
+    color: var(--coq-muted) !important;
+}
+
+.border-warning {
+    border-color: var(--coq-rose) !important;
+}
+
+.border-primary {
+    border-color: var(--coq-green-matte) !important;
+}
+
+.border-success {
+    border-color: #6d927c !important;
+}
+
+/* Soft Coquette Buttons */
+.btn {
+    border-radius: 999px !important;
+    font-weight: 600;
+    transition: all 0.18s ease;
+}
+
+.btn-group > .btn {
+    border-radius: 0 !important;
+}
+
+.btn-group > .btn:first-child {
+    border-top-left-radius: 999px !important;
+    border-bottom-left-radius: 999px !important;
+}
+
+.btn-group > .btn:last-child {
+    border-top-right-radius: 999px !important;
+    border-bottom-right-radius: 999px !important;
+}
+
+.btn-primary {
+    background-color: var(--coq-green-matte) !important;
+    border-color: var(--coq-green-matte) !important;
+    color: #fffdf9 !important;
+}
+
+.btn-primary:hover {
+    background-color: var(--coq-green-deep) !important;
+    border-color: var(--coq-green-deep) !important;
+}
+
+.btn-outline-primary {
+    color: var(--coq-green-matte) !important;
+    border-color: var(--coq-green-matte) !important;
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--coq-green-matte) !important;
+    color: #fffdf9 !important;
+}
+
+.btn-warning {
+    background-color: var(--coq-rose) !important;
+    border-color: var(--coq-rose) !important;
+    color: var(--coq-green-deep) !important;
+}
+
+.btn-warning:hover {
+    background-color: #c7939f !important;
+    border-color: #c7939f !important;
+    color: #24372d !important;
+}
+
+.btn-info {
+    background-color: #7c9b8c !important;
+    border-color: #7c9b8c !important;
+    color: #fffdf9 !important;
+}
+
+.btn-info:hover {
+    background-color: #688778 !important;
+    border-color: #688778 !important;
+}
+
+.btn-success {
+    background-color: #547964 !important;
+    border-color: #547964 !important;
+    color: #fffdf9 !important;
+}
+
+.btn-success:hover {
+    background-color: #426350 !important;
+    border-color: #426350 !important;
+}
+
+.btn-dark {
+    background-color: var(--coq-green-deep) !important;
+    border-color: var(--coq-green-deep) !important;
+}
+
+.btn-danger {
+    background-color: #b56b76 !important;
+    border-color: #b56b76 !important;
+}
+
+.btn-outline-danger {
+    color: #a75d68 !important;
+    border-color: #cda0a7 !important;
+}
+
+.btn-outline-danger:hover {
+    background-color: #b56b76 !important;
+    color: #fffdf9 !important;
+}
+
+/* Badges — Satin Ribbon Pill Style */
+.badge {
+    border-radius: 999px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+/* Tables — Vintage Cream Ledger Look */
+.table {
+    --bs-table-bg: var(--coq-ivory);
+    --bs-table-hover-bg: #f6eeea;
+    border-color: var(--coq-border);
+}
+
+.table-dark {
+    --bs-table-bg: var(--coq-green-matte) !important;
+    --bs-table-border-color: #527360 !important;
+    --bs-table-color: #faf6f0 !important;
+}
+
+.table-light {
+    --bs-table-bg: #f3ece4 !important;
+    --bs-table-color: var(--coq-ink) !important;
+}
+
+.table-secondary {
+    --bs-table-bg: #e9e2d9 !important;
+    --bs-table-color: var(--coq-green-deep) !important;
+}
+
+.table-success {
+    --bs-table-bg: #e7f0ea !important;
+}
+
+.table-warning {
+    --bs-table-bg: #f9eef0 !important;
+}
+
+/* Inputs & Selects — Soft Vintage Rounded Controls */
+.form-control,
+.form-select {
+    background-color: #fffdf9;
+    border: 1px solid #d9cdc2;
+    border-radius: 12px;
+    color: var(--coq-ink);
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--coq-rose);
+    box-shadow: 0 0 0 0.22rem rgba(216, 167, 177, 0.28);
+}
+
+/* Alerts & Toasts */
+.alert-success {
+    background-color: #e7f0ea;
+    color: #2f4b3c;
+    border: 1px solid #bfd4c6;
+}
+
+.alert-warning {
+    background-color: #faedf0;
+    color: #6b3f49;
+    border: 1px solid #e4c1c9;
+}
+
+.alert-primary {
+    background-color: #ebf1ed;
+    color: #2f463a;
+    border: 1px solid #c5d6cb;
+}
+
+.alert-secondary {
+    background-color: #f4eee6;
+    color: #4b554f;
+    border: 1px solid #dfd4c7;
+}
+
+/* Vintage Coquette Footer */
+footer.border-top {
+    border-top: 2px double var(--coq-border) !important;
+    color: var(--coq-muted) !important;
+}
