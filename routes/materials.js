@@ -5,6 +5,7 @@ const app = express.Router();
 const {
     toastPartial,
     sendToastError,
+    sendUpgradeRequired,
     doSQL,
     getAuthUser,
     renderWithToast
@@ -176,8 +177,11 @@ app.get('/list', (req, res) => {
     });
 });
 
-// 2b. Export Construction Materials Price Book CSV (GET /materials/export.csv)
+// 2b. Export Construction Materials Price Book CSV (GET /materials/export.csv) — Pro Tier+
 app.get('/export.csv', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canExportCsv) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Materials Price Book CSV Export');
+    }
     const keywordRaw = (req.query.keyword || '').trim();
     const keywordParam = keywordRaw ? `%${keywordRaw}%` : '%';
     const categoryID = (req.query.categoryID || '').trim();

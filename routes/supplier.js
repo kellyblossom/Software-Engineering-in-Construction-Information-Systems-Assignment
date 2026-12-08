@@ -3,6 +3,7 @@ const app = express.Router();
 const {
     toastPartial,
     sendToastError,
+    sendUpgradeRequired,
     getAuthUser,
     renderWithToast
 } = require('./dbHelper');
@@ -127,8 +128,11 @@ app.get(['/', ''], (req, res) => {
     renderSupplierWorkspace(req, res);
 });
 
-// 2. Load Interactive Line-Item Quotation Builder for an Open RFQ (Phase 2 QUOTE_ITEM_PHASE2)
+// 2. Load Interactive Line-Item Quotation Builder for an Open RFQ (Phase 2 QUOTE_ITEM_PHASE2) — Pro Tier+
 app.get('/rfq/:orderID/quote-form', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canItemizedQuote) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Itemized Line-Item Quotation Builder');
+    }
     const authUser = getAuthUser(req);
     const orderID = req.params.orderID;
 
@@ -215,8 +219,11 @@ app.post('/quote/add', (req, res) => {
     });
 });
 
-// 3b. CREATE Itemized Line-Item Quote inside MySQL Transaction (QUOTE_MVP + QUOTE_ITEM_PHASE2)
+// 3b. CREATE Itemized Line-Item Quote inside MySQL Transaction (QUOTE_MVP + QUOTE_ITEM_PHASE2) — Pro Tier+
 app.post('/quote/add-itemized', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canItemizedQuote) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Itemized Line-Item Quotation Submission');
+    }
     const authUser = getAuthUser(req);
     const orderId = req.body.OrderID;
     const supplierId = req.body.SupplierID || (authUser && authUser.isSupplier ? authUser.companyId : null);

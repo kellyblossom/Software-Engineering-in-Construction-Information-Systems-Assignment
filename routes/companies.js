@@ -3,6 +3,7 @@ const app = express.Router();
 const {
     toastPartial,
     sendToastError,
+    sendUpgradeRequired,
     doSQL,
     getAuthUser,
     renderWithToast
@@ -119,8 +120,11 @@ app.get('/list', (req, res) => {
     });
 });
 
-// 2b. Export Verified Partner Directory CSV (GET /companies/export.csv)
+// 2b. Export Verified Partner Directory CSV (GET /companies/export.csv) — Pro Tier+
 app.get('/export.csv', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canExportCsv) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Partner Directory CSV Export');
+    }
     const csvSQL = `
         SELECT c.CompanyID, c.CompanyType, c.CompanyName, c.TaxCode,
                COALESCE(c.Address, '') AS Address,

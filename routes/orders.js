@@ -3,6 +3,7 @@ const app = express.Router();
 const {
     toastPartial,
     sendToastError,
+    sendUpgradeRequired,
     getAuthUser,
     renderWithToast
 } = require('./dbHelper');
@@ -180,8 +181,11 @@ app.get(['/', ''], (req, res) => {
     renderOrders(req, res);
 });
 
-// 1b. EXPORT CSV: Download Contractor Procurement Orders Report (GET /orders/export.csv)
+// 1b. EXPORT CSV: Download Contractor Procurement Orders Report (GET /orders/export.csv) — Pro Tier+
 app.get('/export.csv', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canExportCsv) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Orders CSV Report Export');
+    }
     const validStatuses = ['Draft', 'Pending', 'Approved', 'Shipped', 'Delivered'];
     const statusFilter = validStatuses.includes(req.query.status) ? req.query.status : '';
     const whereSQL = statusFilter ? 'WHERE o.Status = ?' : '';
@@ -222,15 +226,36 @@ app.post('/add', (req, res) => {
         return sendToastError(res, 'Please select a Contractor company (or sign in as a Contractor).');
     }
 
-    resolveCreatorUserId(contractorId, authUser, (uErr, creatorUserId) => {
-        if (uErr) return sendToastError(res, uErr);
+    const createDraftOrder = () => {
+        resolveCreatorUserId(contractorId, authUser, (uErr, creatorUserId) => {
+            if (uErr) return sendToastError(res, uErr);
 
-        const SQL = "INSERT INTO ORDER_MVP (ContractorID, CreatedBy_UserID, OrderDate, Status) VALUES (?, ?, ?, 'Draft')";
-        app.connection.execute(SQL, [contractorId, creatorUserId, orderDate], (err, result) => {
-            if (err) return sendToastError(res, err);
-            renderOrders(req, res, `Draft RFQ #${result.insertId} created! Add materials to cart before sending to suppliers.`);
+            const SQL = "INSERT INTO ORDER_MVP (ContractorID, CreatedBy_UserID, OrderDate, Status) VALUES (?, ?, ?, 'Draft')";
+            app.connection.execute(SQL, [contractorId, creatorUserId, orderDate], (err, result) => {
+                if (err) return sendToastError(res, err);
+                renderOrders(req, res, `Draft RFQ #${result.insertId} created! Add materials to cart before sending to suppliers.`);
+            });
         });
-    });
+    };
+
+    const maxProjects = req.entitlements ? req.entitlements.maxProjects : 2;
+    if (maxProjects !== null && maxProjects !== undefined) {
+        const quotaSQL = `
+            SELECT COUNT(*) AS activeCnt
+            FROM ORDER_MVP
+            WHERE ContractorID = ? AND Status IN ('Draft', 'Pending') AND OrderDate >= '2026-01-01'`;
+        app.connection.execute(quotaSQL, [contractorId], (qErr, qRows) => {
+            if (qErr) return sendToastError(res, qErr);
+            const activeCnt = (qRows && qRows[0]) ? Number(qRows[0].activeCnt) : 0;
+            if (activeCnt >= maxProjects) {
+                const nextTier = (req.entitlements && req.entitlements.isFreemium) ? 'Pro Tier' : 'Enterprise';
+                return sendUpgradeRequired(req, res, nextTier, `Active RFQ Quota Reached (${activeCnt}/${maxProjects} open RFQs)`);
+            }
+            createDraftOrder();
+        });
+    } else {
+        createDraftOrder();
+    }
 });
 
 // 3a. INLINE EDIT FORM (HTMX Lab Section 6.4): GET /orders/edit/:id
@@ -464,8 +489,11 @@ app.post('/:id/confirm-delivery', (req, res) => {
     });
 });
 
-// 9. Printable Official Purchase Order / RFQ Voucher (GET /orders/:id/po)
+// 9. Printable Official Purchase Order / RFQ Voucher (GET /orders/:id/po) — Pro Tier+
 app.get('/:id/po', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canPrintPo) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Printable Official Purchase Order Voucher');
+    }
     const orderId = req.params.id;
     const orderSQL = `
         SELECT o.OrderID, o.OrderDate, o.Status,
