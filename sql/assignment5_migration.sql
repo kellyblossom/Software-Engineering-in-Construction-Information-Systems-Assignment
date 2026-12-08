@@ -56,3 +56,55 @@ SELECT c.CompanyID, CONCAT('company', c.CompanyID, '@buildsync.local'), 'Admin',
 FROM COMPANY_MVP c
 LEFT JOIN USER_MVP u ON c.CompanyID = u.CompanyID
 WHERE u.UserID IS NULL;
+
+-- ============================================================================
+-- 8. Future Scope Entities from Assignment 3 DDL & ERModel.md (C1-C3, BC6, BS5)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS ANNOUNCEMENT_FUTURE (
+    ArticleID INT PRIMARY KEY AUTO_INCREMENT,
+    Title VARCHAR(255) NOT NULL,
+    Content TEXT,
+    PublishDate DATE,
+    ArticleType VARCHAR(50) DEFAULT 'News'
+);
+
+CREATE TABLE IF NOT EXISTS BACKUP_PLAN_FUTURE (
+    PlanID INT PRIMARY KEY AUTO_INCREMENT,
+    PrimaryOrderID INT NOT NULL,
+    BackupSupplierID INT NOT NULL,
+    Fee FLOAT DEFAULT 0.0,
+    TriggerCondition VARCHAR(255),
+    Status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+    CONSTRAINT fk_backup_order FOREIGN KEY (PrimaryOrderID) REFERENCES ORDER_MVP(OrderID) ON DELETE CASCADE,
+    CONSTRAINT fk_backup_supplier FOREIGN KEY (BackupSupplierID) REFERENCES COMPANY_MVP(CompanyID)
+);
+
+CREATE TABLE IF NOT EXISTS BANNER_AD_FUTURE (
+    AdID INT PRIMARY KEY AUTO_INCREMENT,
+    SupplierID INT NOT NULL,
+    AdTitle VARCHAR(150) NOT NULL,
+    ImageURL VARCHAR(255),
+    StartDate DATE,
+    EndDate DATE,
+    CONSTRAINT fk_banner_supplier FOREIGN KEY (SupplierID) REFERENCES COMPANY_MVP(CompanyID)
+);
+
+-- 9. Seed initial Construction Announcements, Tenders & System Updates if empty
+INSERT INTO ANNOUNCEMENT_FUTURE (Title, Content, PublishDate, ArticleType)
+SELECT * FROM (
+    SELECT 'Build-Sync v2.5 Live: Itemized RFQ Bidding & Supply Chain Contingency' AS Title,
+           'Contractors can now compare unit-price breakdowns across multiple suppliers and attach backup supplier contingency plans to critical orders.' AS Content,
+           CURDATE() AS PublishDate,
+           'System' AS ArticleType
+    UNION ALL
+    SELECT 'Public Infrastructure Tender: Taipei MRT Wanda Line Structural Rebar & Ready-Mix Package',
+           'Qualified steel and concrete suppliers are invited to submit pre-qualification bids and bulk unit pricing before month-end.',
+           CURDATE(),
+           'Tender'
+    UNION ALL
+    SELECT 'Q4 Construction Material Price Index: Portland Cement & MEP Conduit Trends',
+           'Regional cement prices remain stable while copper MEP cabling sees high demand across commercial high-rise sites.',
+           DATE_SUB(CURDATE(), INTERVAL 2 DAY),
+           'News'
+) AS seed_news
+WHERE NOT EXISTS (SELECT 1 FROM ANNOUNCEMENT_FUTURE LIMIT 1);

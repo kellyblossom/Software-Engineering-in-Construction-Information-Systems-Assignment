@@ -214,6 +214,97 @@ function ensureSchema(pool, done) {
                 LEFT JOIN USER_MVP u ON c.CompanyID = u.CompanyID
                 WHERE u.UserID IS NULL`;
             pool.query(userSeed, () => next());
+        },
+        // 8. Bootstrap Future Scope tables from ERModel.md & Assignment 3 DDL (ANNOUNCEMENT_FUTURE, BACKUP_PLAN_FUTURE, BANNER_AD_FUTURE)
+        (next) => {
+            const sql = `
+                CREATE TABLE IF NOT EXISTS ANNOUNCEMENT_FUTURE (
+                    ArticleID INT PRIMARY KEY AUTO_INCREMENT,
+                    Title VARCHAR(255) NOT NULL,
+                    Content TEXT,
+                    PublishDate DATE,
+                    ArticleType VARCHAR(50) DEFAULT 'News'
+                )`;
+            pool.query(sql, () => next());
+        },
+        (next) => {
+            const sql = `
+                CREATE TABLE IF NOT EXISTS BACKUP_PLAN_FUTURE (
+                    PlanID INT PRIMARY KEY AUTO_INCREMENT,
+                    PrimaryOrderID INT NOT NULL,
+                    BackupSupplierID INT NOT NULL,
+                    Fee FLOAT DEFAULT 0.0,
+                    TriggerCondition VARCHAR(255),
+                    Status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+                    CONSTRAINT fk_backup_order FOREIGN KEY (PrimaryOrderID) REFERENCES ORDER_MVP(OrderID) ON DELETE CASCADE,
+                    CONSTRAINT fk_backup_supplier FOREIGN KEY (BackupSupplierID) REFERENCES COMPANY_MVP(CompanyID)
+                )`;
+            pool.query(sql, () => {
+                const colQ = `SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
+                              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'BACKUP_PLAN_FUTURE' AND COLUMN_NAME = 'Status'`;
+                pool.query(colQ, (err, rows) => {
+                    if (!err && rows && rows[0].cnt === 0) {
+                        pool.query("ALTER TABLE BACKUP_PLAN_FUTURE ADD COLUMN Status VARCHAR(30) NOT NULL DEFAULT 'Pending'", () => next());
+                    } else {
+                        next();
+                    }
+                });
+            });
+        },
+        (next) => {
+            const sql = `
+                CREATE TABLE IF NOT EXISTS BANNER_AD_FUTURE (
+                    AdID INT PRIMARY KEY AUTO_INCREMENT,
+                    SupplierID INT NOT NULL,
+                    AdTitle VARCHAR(150) NOT NULL,
+                    ImageURL VARCHAR(255),
+                    StartDate DATE,
+                    EndDate DATE,
+                    CONSTRAINT fk_banner_supplier FOREIGN KEY (SupplierID) REFERENCES COMPANY_MVP(CompanyID)
+                )`;
+            pool.query(sql, () => next());
+        },
+        // 9. Seed initial announcements and sponsored supplier banner campaigns if empty
+        (next) => {
+            const seedNews = `
+                INSERT INTO ANNOUNCEMENT_FUTURE (Title, Content, PublishDate, ArticleType)
+                SELECT * FROM (
+                    SELECT 'Build-Sync v2.5 Live: Itemized RFQ Bidding & Supply Chain Contingency' AS Title,
+                           'Contractors can now compare unit-price breakdowns across multiple suppliers and attach backup supplier contingency plans to critical orders.' AS Content,
+                           CURDATE() AS PublishDate,
+                           'System' AS ArticleType
+                    UNION ALL
+                    SELECT 'Public Infrastructure Tender: Taipei MRT Structural Rebar & Ready-Mix Package',
+                           'Qualified steel and concrete suppliers are invited to submit pre-qualification bids and bulk unit pricing before month-end.',
+                           CURDATE(),
+                           'Tender'
+                    UNION ALL
+                    SELECT 'Construction Material Market Brief: Cement, Structural Steel & MEP Conduit Trends',
+                           'Regional Portland cement prices remain stable while high-grade seismic rebar and copper MEP conduits see strong Q4 site demand.',
+                           DATE_SUB(CURDATE(), INTERVAL 2 DAY),
+                           'News'
+                ) AS s
+                WHERE NOT EXISTS (SELECT 1 FROM ANNOUNCEMENT_FUTURE LIMIT 1)`;
+            pool.query(seedNews, () => next());
+        },
+        (next) => {
+            pool.query("SELECT COUNT(*) AS cnt FROM BANNER_AD_FUTURE", (err, rows) => {
+                if (err || !rows || rows[0].cnt > 0) return next();
+                pool.query(
+                    "SELECT CompanyID, CompanyName FROM COMPANY_MVP WHERE CompanyType = 'Supplier' AND CompanyID <> 999999999 ORDER BY CompanyID ASC LIMIT 2",
+                    (sErr, sups) => {
+                        if (sErr || !sups || sups.length === 0) return next();
+                        const s1 = sups[0].CompanyID;
+                        const s2 = sups[1] ? sups[1].CompanyID : s1;
+                        const ins = `
+                            INSERT INTO BANNER_AD_FUTURE (SupplierID, AdTitle, ImageURL, StartDate, EndDate)
+                            VALUES
+                            (?, 'Bulk Structural Steel & Seismic Rebar — 48h Guaranteed Site Dispatch', '/images/supplier-partners.svg', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 60 DAY)),
+                            (?, 'ISO-Certified Ready-Mix Concrete & Waterproofing Package — 8% Fleet Discount', '/images/construction-hero.svg', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 45 DAY))`;
+                        pool.execute(ins, [s1, s2], () => next());
+                    }
+                );
+            });
         }
     ];
 
