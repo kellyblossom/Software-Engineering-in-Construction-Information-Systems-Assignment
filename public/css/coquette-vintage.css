@@ -460,6 +460,12 @@ section[aria-label="Quick links"] {
     color: var(--mint-ink);
 }
 
+.form-select {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+}
+
 .form-control:focus,
 .form-select:focus {
     border-color: #74cbb2;

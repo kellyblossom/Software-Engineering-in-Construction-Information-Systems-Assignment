@@ -373,6 +373,64 @@ function ensureSchema(pool, done) {
                     }
                 );
             });
+        },
+        // 10. Auto-classify ETL materials from default CategoryID=1 into specific Sitemap categories (E1-E8)
+        (next) => {
+            pool.query(
+                "SELECT COUNT(*) AS cnt FROM MATERIAL_MVP WHERE CategoryID > 1",
+                (err, rows) => {
+                    if (err || !rows || rows[0].cnt > 0) return next();
+                    const rules = [
+                        ['Steel & Metals', "MaterialName REGEXP 'rebar|steel|iron|metal|wire|bolt|mesh|beam|bar|aluminum|galvanized|anchor|plate|rod'"],
+                        ['Cement & Concrete', "MaterialName REGEXP 'concrete|cement|mortar|grout|precast|ready-mix|clinker|slab|pile'"],
+                        ['Sand, Stone & Bricks', "MaterialName REGEXP 'sand|stone|brick|gravel|aggregate|backfill|tile|asphalt|crush|masonry|block|paving'"],
+                        ['Wood & Formwork', "MaterialName REGEXP 'formwork|wood|timber|plywood|lumber|scaffold|door|frame|plank|board'"],
+                        ['MEP & Accessories', "MaterialName REGEXP 'pipe|pvc|polyethylene|electric|light|cable|conduct|alarm|valve|pump|duct|drain|switch|water|sensor'"],
+                        ['Paint & Waterproofing', "MaterialName REGEXP 'paint|adhesive|waterproof|coat|primer|epoxy|sealant|bitumen|emulsified|fluid|additive|insulation'"]
+                    ];
+                    let i = 0;
+                    function applyRule() {
+                        if (i >= rules.length) return next();
+                        const [catName, cond] = rules[i++];
+                        const sql = `
+                            UPDATE MATERIAL_MVP m
+                            JOIN CATEGORY_PHASE2 c ON c.CategoryName = ?
+                            SET m.CategoryID = c.CategoryID
+                            WHERE m.CategoryID = 1 AND (${cond})`;
+                        pool.execute(sql, [catName], () => applyRule());
+                    }
+                    applyRule();
+                }
+            );
+        },
+        // 11. Distribute ETL materials from placeholder SupplierID=999999999 across real verified Suppliers (E_Sup)
+        (next) => {
+            pool.query(
+                "SELECT COUNT(*) AS cnt FROM MATERIAL_MVP WHERE SupplierID = 999999999",
+                (err, rows) => {
+                    if (err || !rows || rows[0].cnt === 0) return next();
+                    pool.query(
+                        "SELECT CompanyID FROM COMPANY_MVP WHERE CompanyType = 'Supplier' AND CompanyID <> 999999999 ORDER BY CompanyID ASC LIMIT 12",
+                        (sErr, sups) => {
+                            if (sErr || !sups || sups.length === 0) return next();
+                            const n = sups.length;
+                            let idx = 0;
+                            function assignBatch() {
+                                if (idx >= n) return next();
+                                const supId = sups[idx].CompanyID;
+                                const modVal = idx;
+                                idx++;
+                                pool.execute(
+                                    "UPDATE MATERIAL_MVP SET SupplierID = ? WHERE SupplierID = 999999999 AND MOD(MaterialID, ?) = ?",
+                                    [supId, n, modVal],
+                                    () => assignBatch()
+                                );
+                            }
+                            assignBatch();
+                        }
+                    );
+                }
+            );
         }
     ];
 
