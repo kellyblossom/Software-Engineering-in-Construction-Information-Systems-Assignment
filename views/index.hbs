@@ -176,10 +176,14 @@
                 <div class="d-flex flex-wrap gap-3">
                     <a href="/supplier" hx-get="/supplier" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">Supplier Center</a>
                     <a href="/auth/signup?role=Supplier" hx-get="/auth/signup?role=Supplier" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">Start Selling</a>
-                    <a href="/categories" hx-get="/categories" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">Categories</a>
+                    <a href="/announcements" hx-get="/announcements" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">News &amp; Tenders</a>
+                    <a href="/banners" hx-get="/banners" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">Sponsored Ads</a>
                     <a href="/plans" hx-get="/plans" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">Pricing &amp; Plans</a>
                 </div>
                 <div class="d-flex align-items-center gap-3">
+                    <a class="d-none d-md-inline" href="/backup" hx-get="/backup" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
+                        <i class="bi bi-shield-check me-1"></i>Backup Contingency
+                    </a>
                     <a class="d-none d-sm-inline" href="/companies" hx-get="/companies" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
                         <i class="bi bi-building me-1"></i>Partner Directory
                     </a>
@@ -230,6 +234,15 @@
                 </a>
                 <a class="text-white text-decoration-none" href="/plans" hx-get="/plans" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
                     <i class="bi bi-stars text-warning me-1"></i>Pricing &amp; Plans
+                </a>
+                <a class="text-white text-decoration-none" href="/backup" hx-get="/backup" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
+                    <i class="bi bi-shield-check me-1"></i>Backup Plans
+                </a>
+                <a class="text-white text-decoration-none" href="/announcements" hx-get="/announcements" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
+                    <i class="bi bi-megaphone me-1"></i>News &amp; Tenders
+                </a>
+                <a class="text-white text-decoration-none" href="/banners" hx-get="/banners" hx-target="#main" hx-push-url="true" hx-swap="innerHTML show:none">
+                    <i class="bi bi-badge-ad me-1"></i>Promotions
                 </a>
             </nav>
         </div>
@@ -321,6 +334,13 @@
     </main>
 
     <footer class="container-lg py-4 text-center text-muted small border-top mt-4">
+        <div class="mb-2 d-flex flex-wrap justify-content-center gap-3">
+            <a href="/materials/export.csv" class="text-muted text-decoration-none"><i class="bi bi-filetype-csv me-1"></i>Materials CSV</a>
+            <a href="/orders/export.csv" class="text-muted text-decoration-none"><i class="bi bi-filetype-csv me-1"></i>Orders CSV</a>
+            <a href="/companies/export.csv" class="text-muted text-decoration-none"><i class="bi bi-filetype-csv me-1"></i>Partners CSV</a>
+            <a href="/backup" hx-get="/backup" hx-target="#main" hx-push-url="true" class="text-muted text-decoration-none">Backup Contingency</a>
+            <a href="/announcements" hx-get="/announcements" hx-target="#main" hx-push-url="true" class="text-muted text-decoration-none">Tenders &amp; News</a>
+        </div>
         Build-Sync Construction Material Procurement Platform &bull; CT5805701 Software Engineering in Construction Information Systems
     </footer>
 </body>

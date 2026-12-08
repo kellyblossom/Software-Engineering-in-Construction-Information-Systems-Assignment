@@ -36,6 +36,16 @@
                     <i class="bi bi-stars me-2 text-warning"></i>Subscription &amp; Billing
                 </a>
             </li>
+            <li>
+                <a class="dropdown-item" href="/backup" hx-get="/backup" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-shield-check me-2 text-primary"></i>Supply Chain Backup Plans
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item" href="/banners" hx-get="/banners" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-badge-ad me-2 text-info"></i>Sponsored Campaigns
+                </a>
+            </li>
             <li><hr class="dropdown-divider"></li>
             <li>
                 <button class="dropdown-item text-primary" hx-post="/auth/demo/{{#if authUser.isContractor}}Supplier{{else}}Contractor{{/if}}" hx-target="#main">
