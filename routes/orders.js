@@ -64,58 +64,86 @@ function renderOrders(req, res, toastMsg = null, toastType = 'success') {
         ORDER BY q.OrderID DESC, q.QuotedTotal ASC
         LIMIT 40`;
 
+    const summaryWhere = mineOnly ? 'WHERE ContractorID = ?' : '';
+    const summaryParams = mineOnly ? [authUser.companyId] : [];
+    const summarySQL = `
+        SELECT
+            SUM(CASE WHEN Status = 'Draft' THEN 1 ELSE 0 END) AS draftCount,
+            SUM(CASE WHEN Status = 'Pending' THEN 1 ELSE 0 END) AS pendingCount,
+            SUM(CASE WHEN Status IN ('Approved', 'Shipped', 'Delivered') THEN 1 ELSE 0 END) AS awardedCount,
+            ROUND(COALESCE((
+                SELECT SUM(q.QuotedTotal)
+                FROM QUOTE_MVP q
+                JOIN ORDER_MVP o2 ON q.OrderID = o2.OrderID
+                WHERE q.Status = 'Accepted' ${mineOnly ? 'AND o2.ContractorID = ?' : ''}
+            ), 0), 2) AS acceptedSpend
+        FROM ORDER_MVP
+        ${summaryWhere}`;
+    const summaryExecParams = mineOnly ? [authUser.companyId, authUser.companyId] : summaryParams;
+
     app.connection.execute(orderSQL, params, (err, orders) => {
         if (err) return sendToastError(res, err);
         app.connection.query("SELECT CompanyID, CompanyName FROM COMPANY_MVP WHERE CompanyType='Contractor' ORDER BY CompanyID ASC LIMIT 100", (err2, contractors) => {
             app.connection.query(quoteSQL, (err3, rawQuotes) => {
-                // Compute lowest pending bid per OrderID for Quote Comparison (BC5)
-                const minByOrder = {};
-                (rawQuotes || []).forEach((q) => {
-                    const val = parseFloat(q.QuotedTotal);
-                    if (!isNaN(val)) {
-                        if (minByOrder[q.OrderID] === undefined || val < minByOrder[q.OrderID]) {
-                            minByOrder[q.OrderID] = val;
+                app.connection.execute(summarySQL, summaryExecParams, (err4, sumRows) => {
+                    // Compute lowest pending bid per OrderID for Quote Comparison (BC5)
+                    const minByOrder = {};
+                    (rawQuotes || []).forEach((q) => {
+                        const val = parseFloat(q.QuotedTotal);
+                        if (!isNaN(val)) {
+                            if (minByOrder[q.OrderID] === undefined || val < minByOrder[q.OrderID]) {
+                                minByOrder[q.OrderID] = val;
+                            }
                         }
-                    }
-                });
+                    });
 
-                const quotes = (rawQuotes || []).map((q) => {
-                    const val = parseFloat(q.QuotedTotal);
-                    const base = parseFloat(q.BaseEstimate) || 0;
-                    const diff = base > 0 ? ((base - val) / base * 100).toFixed(1) : null;
-                    return {
-                        ...q,
-                        isPending: q.Status === 'Pending' && q.OrderStatus === 'Pending',
-                        isAccepted: q.Status === 'Accepted',
-                        isRejected: q.Status === 'Rejected',
-                        isLowestBid: !isNaN(val) && minByOrder[q.OrderID] === val,
-                        hasLineItems: q.LineItemCount > 0,
-                        savingsPercent: diff && parseFloat(diff) > 0 ? diff : null
+                    const quotes = (rawQuotes || []).map((q) => {
+                        const val = parseFloat(q.QuotedTotal);
+                        const base = parseFloat(q.BaseEstimate) || 0;
+                        const diff = base > 0 ? ((base - val) / base * 100).toFixed(1) : null;
+                        return {
+                            ...q,
+                            isPending: q.Status === 'Pending' && q.OrderStatus === 'Pending',
+                            isAccepted: q.Status === 'Accepted',
+                            isRejected: q.Status === 'Rejected',
+                            isLowestBid: !isNaN(val) && minByOrder[q.OrderID] === val,
+                            hasLineItems: q.LineItemCount > 0,
+                            savingsPercent: diff && parseFloat(diff) > 0 ? diff : null
+                        };
+                    });
+
+                    const today = new Date().toISOString().slice(0, 10);
+                    const contractorsWithSelected = (contractors || []).map((c) => ({
+                        ...c,
+                        isCurrentAuth: Boolean(authUser && authUser.isContractor && authUser.companyId === c.CompanyID)
+                    }));
+
+                    const rawSummary = (!err4 && sumRows && sumRows[0]) ? sumRows[0] : {};
+                    const summary = {
+                        draftCount: rawSummary.draftCount || 0,
+                        pendingCount: rawSummary.pendingCount || 0,
+                        awardedCount: rawSummary.awardedCount || 0,
+                        acceptedSpend: Number(rawSummary.acceptedSpend || 0).toFixed(2)
                     };
+
+                    const activeStatus = statusFilter || 'All';
+                    renderWithToast(res, 'orders/index', {
+                        authUser,
+                        today,
+                        mineOnly,
+                        activeStatus,
+                        summary,
+                        filterAll: activeStatus === 'All',
+                        filterDraft: activeStatus === 'Draft',
+                        filterPending: activeStatus === 'Pending',
+                        filterApproved: activeStatus === 'Approved',
+                        filterShipped: activeStatus === 'Shipped',
+                        filterDelivered: activeStatus === 'Delivered',
+                        orders: (orders || []).map(decorateOrder),
+                        contractors: contractorsWithSelected,
+                        quotes
+                    }, toastMsg, toastType);
                 });
-
-                const today = new Date().toISOString().slice(0, 10);
-                const contractorsWithSelected = (contractors || []).map((c) => ({
-                    ...c,
-                    isCurrentAuth: Boolean(authUser && authUser.isContractor && authUser.companyId === c.CompanyID)
-                }));
-
-                const activeStatus = statusFilter || 'All';
-                renderWithToast(res, 'orders/index', {
-                    authUser,
-                    today,
-                    mineOnly,
-                    activeStatus,
-                    filterAll: activeStatus === 'All',
-                    filterDraft: activeStatus === 'Draft',
-                    filterPending: activeStatus === 'Pending',
-                    filterApproved: activeStatus === 'Approved',
-                    filterShipped: activeStatus === 'Shipped',
-                    filterDelivered: activeStatus === 'Delivered',
-                    orders: (orders || []).map(decorateOrder),
-                    contractors: contractorsWithSelected,
-                    quotes
-                }, toastMsg, toastType);
             });
         });
     });
@@ -150,6 +178,38 @@ function resolveCreatorUserId(contractorId, authUser, callback) {
 // 1. READ: View Orders / RFQs & Quote Comparison (BC4, BC5)
 app.get(['/', ''], (req, res) => {
     renderOrders(req, res);
+});
+
+// 1b. EXPORT CSV: Download Contractor Procurement Orders Report (GET /orders/export.csv)
+app.get('/export.csv', (req, res) => {
+    const validStatuses = ['Draft', 'Pending', 'Approved', 'Shipped', 'Delivered'];
+    const statusFilter = validStatuses.includes(req.query.status) ? req.query.status : '';
+    const whereSQL = statusFilter ? 'WHERE o.Status = ?' : '';
+    const params = statusFilter ? [statusFilter] : [];
+
+    const csvSQL = `
+        SELECT o.OrderID, o.OrderDate, o.Status,
+               COALESCE(c.CompanyName, '') AS ContractorName,
+               (SELECT COUNT(*) FROM ORDER_ITEM_MVP oi WHERE oi.OrderID = o.OrderID) AS ItemCount,
+               ROUND(COALESCE((SELECT SUM(oi.Quantity * oi.UnitPrice) FROM ORDER_ITEM_MVP oi WHERE oi.OrderID = o.OrderID), 0), 2) AS BaseEstimate,
+               COALESCE((SELECT ROUND(q.QuotedTotal, 2) FROM QUOTE_MVP q WHERE q.OrderID = o.OrderID AND q.Status = 'Accepted' LIMIT 1), '') AS AcceptedQuoteTotal
+        FROM ORDER_MVP o
+        LEFT JOIN COMPANY_MVP c ON o.ContractorID = c.CompanyID
+        ${whereSQL}
+        ORDER BY o.OrderID DESC
+        LIMIT 200`;
+
+    app.connection.execute(csvSQL, params, (err, rows) => {
+        if (err) return res.status(500).send('Failed to export orders CSV.');
+        const esc = (v) => `"${String(v !== null && v !== undefined ? v : '').replace(/"/g, '""')}"`;
+        const lines = ['OrderID,OrderDate,Status,ContractorName,ItemCount,BaseEstimate,AcceptedQuoteTotal'];
+        (rows || []).forEach((r) => {
+            lines.push([r.OrderID, r.OrderDate, r.Status, r.ContractorName, r.ItemCount, r.BaseEstimate, r.AcceptedQuoteTotal].map(esc).join(','));
+        });
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', 'attachment; filename="buildsync-orders-report.csv"');
+        res.send(lines.join('\r\n'));
+    });
 });
 
 // 2. CREATE: Create new Order / RFQ in 'Draft' status (Story b)
@@ -319,22 +379,40 @@ app.post('/approve-quote/:quoteID/:orderID', (req, res) => {
                 conn.release();
                 return sendToastError(res, txErr);
             }
-            conn.execute("UPDATE QUOTE_MVP SET Status = 'Accepted' WHERE QuoteID = ?", [quoteID], (e1) => {
-                if (e1) {
-                    return conn.rollback(() => { conn.release(); sendToastError(res, e1); });
+            const verifySQL = `
+                SELECT q.OrderID, q.Status AS QuoteStatus, o.Status AS OrderStatus
+                FROM QUOTE_MVP q
+                JOIN ORDER_MVP o ON q.OrderID = o.OrderID
+                WHERE q.QuoteID = ? FOR UPDATE`;
+            conn.execute(verifySQL, [quoteID], (vErr, vRows) => {
+                if (vErr || !vRows || vRows.length === 0) {
+                    return conn.rollback(() => { conn.release(); sendToastError(res, vErr || 'Quotation not found.'); });
                 }
-                conn.execute("UPDATE QUOTE_MVP SET Status = 'Rejected' WHERE OrderID = ? AND QuoteID <> ?", [orderID, quoteID], (e2) => {
-                    if (e2) {
-                        return conn.rollback(() => { conn.release(); sendToastError(res, e2); });
+                const target = vRows[0];
+                if (String(target.OrderID) !== String(orderID)) {
+                    return conn.rollback(() => { conn.release(); sendToastError(res, 'Quotation does not belong to the specified Order.'); });
+                }
+                if (target.OrderStatus !== 'Pending' || target.QuoteStatus !== 'Pending') {
+                    return conn.rollback(() => { conn.release(); sendToastError(res, `Order #${orderID} is already '${target.OrderStatus}' and cannot accept another bid.`); });
+                }
+
+                conn.execute("UPDATE QUOTE_MVP SET Status = 'Accepted' WHERE QuoteID = ?", [quoteID], (e1) => {
+                    if (e1) {
+                        return conn.rollback(() => { conn.release(); sendToastError(res, e1); });
                     }
-                    conn.execute("UPDATE ORDER_MVP SET Status = 'Approved' WHERE OrderID = ?", [orderID], (e3) => {
-                        if (e3) {
-                            return conn.rollback(() => { conn.release(); sendToastError(res, e3); });
+                    conn.execute("UPDATE QUOTE_MVP SET Status = 'Rejected' WHERE OrderID = ? AND QuoteID <> ?", [orderID, quoteID], (e2) => {
+                        if (e2) {
+                            return conn.rollback(() => { conn.release(); sendToastError(res, e2); });
                         }
-                        conn.commit((cErr) => {
-                            conn.release();
-                            if (cErr) return sendToastError(res, cErr);
-                            renderOrders(req, res, `Accepted Quotation #${quoteID}! Order #${orderID} is now Approved for supplier dispatch.`);
+                        conn.execute("UPDATE ORDER_MVP SET Status = 'Approved' WHERE OrderID = ?", [orderID], (e3) => {
+                            if (e3) {
+                                return conn.rollback(() => { conn.release(); sendToastError(res, e3); });
+                            }
+                            conn.commit((cErr) => {
+                                conn.release();
+                                if (cErr) return sendToastError(res, cErr);
+                                renderOrders(req, res, `Accepted Quotation #${quoteID}! Order #${orderID} is now Approved for supplier dispatch.`);
+                            });
                         });
                     });
                 });
