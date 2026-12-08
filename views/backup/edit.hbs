@@ -1,0 +1,33 @@
+<tr class="table-warning">
+    <td class="fw-bold">#{{PlanID}}</td>
+    <td>
+        <strong>Order #{{PrimaryOrderID}}</strong>
+        <div class="small text-muted">{{ContractorName}}</div>
+    </td>
+    <td>{{BackupSupplierName}}</td>
+    <td>
+        <input type="number" step="0.01" min="0" name="Fee" value="{{Fee}}" class="form-control form-control-sm" required>
+    </td>
+    <td>
+        <input type="text" name="TriggerCondition" value="{{TriggerCondition}}" class="form-control form-control-sm" required>
+    </td>
+    <td><span class="badge bg-secondary">{{Status}}</span></td>
+    <td>
+        <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-success"
+                    hx-put="/backup/{{PlanID}}"
+                    hx-include="closest tr"
+                    hx-target="closest tr"
+                    hx-swap="outerHTML">
+                <i class="bi bi-check-lg"></i> Save
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary"
+                    hx-put="/backup/{{PlanID}}"
+                    hx-vals='{"action":"cancel"}'
+                    hx-target="closest tr"
+                    hx-swap="outerHTML">
+                Cancel
+            </button>
+        </div>
+    </td>
+</tr>

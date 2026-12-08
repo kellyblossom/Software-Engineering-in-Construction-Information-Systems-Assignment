@@ -1,6 +1,7 @@
 const express = require('express');
 const app = express.Router();
 const {
+    toastPartial,
     sendToastError,
     doSQL,
     getAuthUser,
@@ -141,6 +142,77 @@ app.post('/add', (req, res) => {
                 `Created Supply Chain Backup Plan #${result.insertId} for Order #${primaryOrderId}!`
             );
         });
+    });
+});
+
+// 3a. GET Inline Edit Form for Backup Plan (HTMX Lab Section 6.4)
+app.get('/edit/:id', (req, res) => {
+    fetchBackupRow(req.params.id, (err, rows) => {
+        if (err || !rows || rows.length === 0) return sendToastError(res, err || 'Backup Plan not found.');
+        res.render('backup/edit', decorateBackup(rows[0]));
+    });
+});
+
+// 3b. PUT Update Backup Plan Fee & Trigger Condition Inline
+app.put('/:id', (req, res) => {
+    const id = req.params.id;
+    if (req.body.action === 'cancel') {
+        return fetchBackupRow(id, (err, rows) => {
+            if (err || !rows || rows.length === 0) return sendToastError(res, err || 'Backup Plan not found.');
+            res.render('backup/row', decorateBackup(rows[0]));
+        });
+    }
+
+    const fee = parseFloat(req.body.Fee);
+    const triggerCondition = (req.body.TriggerCondition || '').trim();
+    if (isNaN(fee) || fee < 0 || !triggerCondition) {
+        return sendToastError(res, 'Valid Standby Fee (>= 0) and Trigger Condition are required.');
+    }
+
+    doSQL(
+        app.connection,
+        "UPDATE BACKUP_PLAN_FUTURE SET Fee = ?, TriggerCondition = ? WHERE PlanID = ?",
+        [fee, triggerCondition, id],
+        res,
+        () => {
+            fetchBackupRow(id, (err, rows) => {
+                if (err || !rows || rows.length === 0) return sendToastError(res, err || 'Backup Plan not found.');
+                renderWithToast(res, 'backup/row', decorateBackup(rows[0]), `Updated Backup Plan #${id}!`);
+            });
+        }
+    );
+});
+
+// 4. POST Supplier Accept / Decline Backup Contingency Request (BS5)
+app.post('/:id/status', (req, res) => {
+    const id = req.params.id;
+    const nextStatus = req.body.Status === 'Accepted' ? 'Accepted' : 'Declined';
+    doSQL(
+        app.connection,
+        "UPDATE BACKUP_PLAN_FUTURE SET Status = ? WHERE PlanID = ?",
+        [nextStatus, id],
+        res,
+        () => {
+            fetchBackupRow(id, (err, rows) => {
+                if (err || !rows || rows.length === 0) return sendToastError(res, err || 'Backup Plan not found.');
+                const tone = nextStatus === 'Accepted' ? 'success' : 'warning';
+                renderWithToast(
+                    res,
+                    'backup/row',
+                    decorateBackup(rows[0]),
+                    `Backup Contingency Plan #${id} marked as ${nextStatus}!`,
+                    tone
+                );
+            });
+        }
+    );
+});
+
+// 5. DELETE Backup Plan via hx-delete
+app.delete('/:id', (req, res) => {
+    const id = req.params.id;
+    doSQL(app.connection, "DELETE FROM BACKUP_PLAN_FUTURE WHERE PlanID = ?", [id], res, () => {
+        res.send(toastPartial(`Removed Backup Contingency Plan #${id}.`, 'warning'));
     });
 });
 
