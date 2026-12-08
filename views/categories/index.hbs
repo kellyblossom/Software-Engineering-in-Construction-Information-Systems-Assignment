@@ -3,10 +3,18 @@
         <h3 class="mb-1"><i class="bi bi-tags-fill text-primary me-2"></i>Construction Material Categories (Phase 2 Catalog — Sitemap E)</h3>
         <p class="text-muted small mb-0">Inline HTMX CRUD: Add new category rows seamlessly, click the pencil icon to edit inline, or browse categorized materials.</p>
     </div>
-    <a class="btn btn-outline-primary btn-sm" href="/materials" hx-get="/materials" hx-target="#main" hx-push-url="true">
-        <i class="bi bi-box-seam me-1"></i>Go to Materials Catalog
-    </a>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="badge bg-dark px-3 py-2">{{totalCategories}} Categories &bull; {{totalLinkedMaterials}} Materials</span>
+        <a class="btn btn-outline-primary btn-sm" href="/materials" hx-get="/materials" hx-target="#main" hx-push-url="true">
+            <i class="bi bi-box-seam me-1"></i>Go to Materials Catalog
+        </a>
+    </div>
 </div>
+
+<form hx-get="/categories" hx-target="#main" class="input-group mb-3 shadow-sm">
+    <input type="search" name="keyword" value="{{keyword}}" class="form-control" placeholder="Filter material categories by name...">
+    <button type="submit" class="btn btn-dark"><i class="bi bi-search me-1"></i>Filter</button>
+</form>
 
 <div class="card shadow-sm border-0">
     <div class="card-body p-0 table-responsive">

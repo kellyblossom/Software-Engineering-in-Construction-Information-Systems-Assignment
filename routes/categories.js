@@ -9,13 +9,25 @@ const {
 
 // 6.1 READ all construction material categories (HTMX Lab Section 6.1)
 app.get(['/', ''], function (req, res) {
+    const keyword = (req.query.keyword || '').trim();
+    const whereSQL = keyword ? 'WHERE c.CategoryName LIKE ?' : '';
+    const params = keyword ? [`%${keyword}%`] : [];
     const SQL = `
         SELECT c.CategoryID, c.CategoryName,
-               (SELECT COUNT(*) FROM MATERIAL_MVP m WHERE m.CategoryID = c.CategoryID) AS MaterialCount
+               (SELECT COUNT(*) FROM MATERIAL_MVP m WHERE m.CategoryID = c.CategoryID) AS MaterialCount,
+               ROUND(COALESCE((SELECT AVG(m2.BasePrice) FROM MATERIAL_MVP m2 WHERE m2.CategoryID = c.CategoryID), 0), 2) AS AvgPrice
         FROM CATEGORY_PHASE2 c
+        ${whereSQL}
         ORDER BY c.CategoryID ASC`;
-    doSQL(app.connection, SQL, [], res, function (data) {
-        res.render('categories/index', { categories: data || [] });
+    doSQL(app.connection, SQL, params, res, function (data) {
+        const list = data || [];
+        const totalLinkedMaterials = list.reduce((sum, r) => sum + Number(r.MaterialCount || 0), 0);
+        res.render('categories/index', {
+            categories: list,
+            keyword,
+            totalCategories: list.length,
+            totalLinkedMaterials
+        });
     });
 });
 
