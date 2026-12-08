@@ -2,6 +2,7 @@ const express = require('express');
 const app = express.Router();
 const {
     sendToastError,
+    doSQL,
     getAuthUser,
     renderWithToast
 } = require('./dbHelper');
@@ -73,6 +74,36 @@ function renderBannersPage(req, res, toastMsg = null, toastType = 'success') {
 // 1. READ Sponsored Supplier Banner Campaigns (Sitemap C1)
 app.get(['/', ''], (req, res) => {
     renderBannersPage(req, res);
+});
+
+// 2. CREATE Sponsored Supplier Banner Campaign (POST /banners/add)
+app.post('/add', (req, res) => {
+    const authUser = getAuthUser(req);
+    const supplierId = parseInt(req.body.SupplierID, 10) || (authUser && authUser.isSupplier ? authUser.companyId : null);
+    const adTitle = (req.body.AdTitle || '').trim();
+    const imageUrl = (req.body.ImageURL || '/images/supplier-partners.svg').trim();
+    const startDate = req.body.StartDate || new Date().toISOString().slice(0, 10);
+    const endDate = req.body.EndDate || startDate;
+
+    if (!supplierId || !adTitle) {
+        return sendToastError(res, 'Please select a Sponsor Supplier and enter a Campaign Headline.');
+    }
+    if (endDate < startDate) {
+        return sendToastError(res, 'Campaign End Date cannot be earlier than Start Date.');
+    }
+
+    const SQL = "INSERT INTO BANNER_AD_FUTURE (SupplierID, AdTitle, ImageURL, StartDate, EndDate) VALUES (?, ?, ?, ?, ?)";
+    doSQL(app.connection, SQL, [supplierId, adTitle, imageUrl, startDate, endDate], res, (result) => {
+        fetchBannerRow(result.insertId, (err, rows) => {
+            if (err || !rows || rows.length === 0) return sendToastError(res, err || 'Failed to load created campaign.');
+            renderWithToast(
+                res,
+                'banners/row',
+                decorateBanner(rows[0]),
+                `Launched Sponsored Banner Campaign #${result.insertId} ("${adTitle}")!`
+            );
+        });
+    });
 });
 
 module.exports = app;

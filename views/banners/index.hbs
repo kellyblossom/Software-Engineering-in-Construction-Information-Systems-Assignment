@@ -11,6 +11,51 @@
     </div>
 </div>
 
+<!-- Launch New Sponsored Supplier Banner Campaign -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-primary text-white fw-bold py-2">
+        <i class="bi bi-megaphone me-1"></i>Launch New Supplier Promotional Banner (BANNER_AD_FUTURE)
+    </div>
+    <div class="card-body">
+        <form hx-post="/banners/add" hx-target="#banners-tbody" hx-swap="afterbegin"
+              hx-on::after-request="if(event.detail.successful) this.reset()"
+              class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Sponsor Supplier</label>
+                <select name="SupplierID" class="form-select" required>
+                    <option value="">-- Select Supplier --</option>
+                    {{#each suppliers}}
+                    <option value="{{CompanyID}}" {{#if isCurrentAuth}}selected{{/if}}>#{{CompanyID}} — {{CompanyName}}</option>
+                    {{/each}}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Campaign Headline</label>
+                <input type="text" name="AdTitle" class="form-control" placeholder="e.g. 10% Off Seismic Rebar Bulk Orders" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Banner Artwork</label>
+                <select name="ImageURL" class="form-select">
+                    <option value="/images/supplier-partners.svg">Supplier Warehouse</option>
+                    <option value="/images/construction-hero.svg">Site Construction</option>
+                    <option value="/images/contractor-project.svg">Engineering Blueprint</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Start Date</label>
+                <input type="date" name="StartDate" value="{{today}}" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">End Date</label>
+                <div class="d-flex gap-1">
+                    <input type="date" name="EndDate" value="{{nextMonth}}" class="form-control" required>
+                    <button type="submit" class="btn btn-success fw-semibold">Add</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="table-responsive">
     <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
         <thead class="table-dark">
