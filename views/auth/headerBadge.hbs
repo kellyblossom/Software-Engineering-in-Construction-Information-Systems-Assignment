@@ -3,7 +3,14 @@
     <span class="badge {{#if authUser.isContractor}}bg-info text-dark{{else}}bg-warning text-dark{{/if}} px-2 py-1">
         <i class="bi {{#if authUser.isContractor}}bi-building-check{{else}}bi-truck{{/if}} me-1"></i>{{authUser.companyType}}
     </span>
-    <span class="small text-white fw-semibold d-none d-md-inline">{{authUser.companyName}}</span>
+    {{#if entitlements}}
+    <a href="/plans" hx-get="/plans" hx-target="#main" hx-push-url="true"
+       class="badge text-decoration-none {{#if entitlements.isEnterprise}}bg-success{{else}}{{#if entitlements.isPro}}bg-primary{{else}}bg-secondary{{/if}}{{/if}} px-2 py-1"
+       title="Active Subscription Plan — Click to Upgrade">
+        <i class="bi bi-stars me-1"></i>{{entitlements.planName}}
+    </a>
+    {{/if}}
+    <span class="small text-white fw-semibold d-none d-lg-inline">{{authUser.companyName}}</span>
     <div class="dropdown">
         <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-person-check-fill"></i>

@@ -5,10 +5,12 @@ const {
     sendToastError,
     doSQL,
     getAuthUser,
+    buildEntitlementsFromPlan,
+    loadEntitlements,
     renderWithToast
 } = require('./dbHelper');
 
-function renderPlansPage(req, res, toastMsg = null, toastType = 'success') {
+function renderPlansPage(req, res, toastMsg = null, toastType = 'success', extraPartials = '') {
     const authUser = getAuthUser(req);
     const plansSQL = `
         SELECT p.PlanID, p.PlanName, p.BillingCycle, p.MaxProjects, p.MaxSuppliers,
@@ -31,13 +33,17 @@ function renderPlansPage(req, res, toastMsg = null, toastType = 'success') {
             }
             const activePlanId = currentCompany ? currentCompany.PlanID : null;
 
-            const decoratedPlans = (plans || []).map((p) => ({
-                ...p,
-                isCurrentPlan: Boolean(activePlanId && activePlanId === p.PlanID),
-                isUnlimitedProjects: p.MaxProjects === null,
-                isUnlimitedSuppliers: p.MaxSuppliers === null,
-                isFree: parseFloat(p.FeeAmount) === 0
-            }));
+            const decoratedPlans = (plans || []).map((p) => {
+                const feat = buildEntitlementsFromPlan(p, true);
+                return {
+                    ...p,
+                    isCurrentPlan: Boolean((activePlanId && activePlanId === p.PlanID) || (!activePlanId && authUser && feat.isFreemium)),
+                    isUnlimitedProjects: p.MaxProjects === null,
+                    isUnlimitedSuppliers: p.MaxSuppliers === null,
+                    isFree: parseFloat(p.FeeAmount) === 0,
+                    feat
+                };
+            });
 
             const companiesList = (companies || []).map((c) => ({
                 ...c,
@@ -52,12 +58,13 @@ function renderPlansPage(req, res, toastMsg = null, toastType = 'success') {
 
             renderWithToast(res, 'plans/index', {
                 authUser,
+                entitlements: req.entitlements,
                 currentCompany,
                 totalSubscribers,
                 projectedBilling,
                 plans: decoratedPlans,
                 companies: companiesList
-            }, toastMsg, toastType);
+            }, toastMsg, toastType, extraPartials);
         });
     });
 }
@@ -102,7 +109,22 @@ app.post('/subscribe/:planID', (req, res) => {
         SET PlanID = ?, SubscriptionStartDate = CURDATE(), TrialEndDate = DATE_ADD(CURDATE(), INTERVAL 365 DAY)
         WHERE CompanyID = ?`;
     doSQL(app.connection, SQL, [planId, companyId], res, () => {
-        renderPlansPage(req, res, `Successfully updated subscription tier for Company #${companyId}!`);
+        loadEntitlements(app.connection, req, (freshEnt) => {
+            req.entitlements = freshEnt;
+            res.locals.entitlements = freshEnt;
+            const unlockedLabel = freshEnt.isEnterprise
+                ? 'Enterprise unlocked: Unlimited RFQs, Backup Contingency, Tenders Publishing, CSV Exports & Printable PO!'
+                : (freshEnt.isProOrAbove
+                    ? 'Pro Tier unlocked: CSV Exports, Printable PO, Itemized Quotes & Sponsored Banner Ads!'
+                    : 'Switched to Freemium plan (Core RFQ & Bidding features active).');
+
+            res.app.render('auth/headerBadge', { authUser, entitlements: freshEnt }, (bErr, badgeHtml) => {
+                const headerPartial = !bErr && badgeHtml
+                    ? `<hx-partial hx-target="#auth-header-slot" hx-swap="innerHTML">${badgeHtml}</hx-partial>`
+                    : '';
+                renderPlansPage(req, res, unlockedLabel, 'success', headerPartial);
+            });
+        });
     });
 });
 

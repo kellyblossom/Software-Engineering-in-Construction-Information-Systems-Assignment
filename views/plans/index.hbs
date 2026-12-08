@@ -16,6 +16,25 @@
     </div>
 </div>
 
+<!-- Active Plan Entitlement Summary Banner -->
+<div class="alert {{#if entitlements.isEnterprise}}alert-success{{else}}{{#if entitlements.isPro}}alert-primary{{else}}alert-secondary{{/if}}{{/if}} border-0 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <strong><i class="bi bi-unlock-fill me-1"></i>Active Plan: {{entitlements.planName}}</strong>
+        {{#if authUser}}for <strong>{{authUser.companyName}}</strong>{{else}}<em>(Sign in or click Contractor/Supplier Demo to persist upgrades)</em>{{/if}}
+        <div class="small mt-1">
+            Open RFQs: <strong>{{entitlements.maxProjectsLabel}}</strong> &bull;
+            CSV Exports &amp; Printable PO: <strong>{{#if entitlements.canExportCsv}}Unlocked{{else}}Locked (Pro){{/if}}</strong> &bull;
+            Itemized Quotes &amp; Ads: <strong>{{#if entitlements.canManageBanners}}Unlocked{{else}}Locked (Pro){{/if}}</strong> &bull;
+            Backup Plans &amp; Tender Publishing: <strong>{{#if entitlements.canManageBackup}}Unlocked{{else}}Locked (Enterprise){{/if}}</strong>
+        </div>
+    </div>
+    {{#unless authUser}}
+    <button class="btn btn-sm btn-dark fw-semibold" hx-post="/auth/demo/Contractor" hx-target="#main">
+        <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Sign In Demo Account
+    </button>
+    {{/unless}}
+</div>
+
 <!-- Subscription Tier Cards (P1 Freemium, P2 Pro Tier, P3 Enterprise) -->
 <div class="row g-3 mb-5">
     {{#each plans}}
@@ -37,13 +56,34 @@
                 <ul class="list-unstyled small mb-4 flex-grow-1">
                     <li class="mb-2">
                         <i class="bi bi-check-circle-fill text-success me-2"></i>
-                        <strong>Max Active Projects:</strong> {{#if isUnlimitedProjects}}Unlimited{{else}}{{MaxProjects}} projects{{/if}}
+                        <strong>Open RFQs Quota:</strong> {{#if isUnlimitedProjects}}Unlimited{{else}}{{MaxProjects}} active RFQs{{/if}}
                     </li>
                     <li class="mb-2">
                         <i class="bi bi-check-circle-fill text-success me-2"></i>
-                        <strong>Max Partner Suppliers:</strong> {{#if isUnlimitedSuppliers}}Unlimited{{else}}{{MaxSuppliers}} suppliers{{/if}}
+                        <strong>Partner Suppliers:</strong> {{#if isUnlimitedSuppliers}}Unlimited{{else}}{{MaxSuppliers}} suppliers{{/if}}
                     </li>
                     <li class="mb-2">
+                        {{#if feat.canExportCsv}}
+                        <i class="bi bi-check-circle-fill text-success me-2"></i><strong>Unlocked:</strong> CSV Reports &amp; Printable PO Voucher
+                        {{else}}
+                        <i class="bi bi-lock-fill text-muted me-2"></i><span class="text-muted">CSV Reports &amp; Printable PO (Pro+)</span>
+                        {{/if}}
+                    </li>
+                    <li class="mb-2">
+                        {{#if feat.canItemizedQuote}}
+                        <i class="bi bi-check-circle-fill text-success me-2"></i><strong>Unlocked:</strong> Itemized Quotes &amp; Banner Ads
+                        {{else}}
+                        <i class="bi bi-lock-fill text-muted me-2"></i><span class="text-muted">Itemized Quotes &amp; Banner Ads (Pro+)</span>
+                        {{/if}}
+                    </li>
+                    <li class="mb-2">
+                        {{#if feat.canManageBackup}}
+                        <i class="bi bi-check-circle-fill text-success me-2"></i><strong>Unlocked:</strong> Backup Contingency &amp; Tender Publishing
+                        {{else}}
+                        <i class="bi bi-lock-fill text-muted me-2"></i><span class="text-muted">Backup Contingency &amp; Tenders (Enterprise)</span>
+                        {{/if}}
+                    </li>
+                    <li class="mb-0 pt-1 border-top">
                         <i class="bi bi-people-fill text-primary me-2"></i>
                         <strong>Active Subscribers:</strong> {{SubscriberCount}} companies
                     </li>

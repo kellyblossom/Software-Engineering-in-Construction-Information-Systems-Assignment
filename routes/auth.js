@@ -4,6 +4,7 @@ const {
     buildToastBox,
     sendToastError,
     getAuthUser,
+    buildEntitlementsFromPlan,
     renderWithToast
 } = require('./dbHelper');
 
@@ -30,14 +31,27 @@ function clearAuthCookies(res) {
     COOKIE_KEYS.forEach((key) => res.clearCookie(key, { path: '/' }));
 }
 
-function buildHeaderAuthPartial(res, authUser, done) {
-    res.app.render('auth/headerBadge', { authUser }, (err, badgeHtml) => {
+function buildHeaderAuthPartial(res, authUser, entitlements, done) {
+    res.app.render('auth/headerBadge', { authUser, entitlements }, (err, badgeHtml) => {
         if (err) {
             console.error('Header badge render error:', err);
             return done('');
         }
         const partial = `<hx-partial hx-target="#auth-header-slot" hx-swap="innerHTML">${badgeHtml}</hx-partial>`;
         done(partial);
+    });
+}
+
+function loadCompanyEntitlements(companyId, callback) {
+    if (!companyId) return callback(buildEntitlementsFromPlan(null, false));
+    const SQL = `
+        SELECT p.PlanID, p.PlanName, p.BillingCycle, p.MaxProjects, p.MaxSuppliers, p.FeeAmount
+        FROM COMPANY_MVP c
+        LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
+        WHERE c.CompanyID = ? LIMIT 1`;
+    app.connection.execute(SQL, [companyId], (err, rows) => {
+        if (err || !rows || rows.length === 0) return callback(buildEntitlementsFromPlan(null, true));
+        callback(buildEntitlementsFromPlan(rows[0], true));
     });
 }
 
@@ -53,7 +67,10 @@ function decorateOrderFlags(orders) {
 }
 
 function renderLandingAfterAuth(req, res, authUser, toastMsg, toastType = 'success') {
-    buildHeaderAuthPartial(res, authUser, (headerPartial) => {
+    loadCompanyEntitlements(authUser ? authUser.companyId : null, (entitlements) => {
+        req.entitlements = entitlements;
+        res.locals.entitlements = entitlements;
+        buildHeaderAuthPartial(res, authUser, entitlements, (headerPartial) => {
         res.set('HX-Push-Url', '/');
         const statsSQL = `
             SELECT
@@ -111,6 +128,7 @@ function renderLandingAfterAuth(req, res, authUser, toastMsg, toastType = 'succe
                             }));
                             renderWithToast(res, 'dashboard', {
                                 authUser,
+                                entitlements,
                                 activeStatus: 'All',
                                 filterAll: true,
                                 stats: stats && stats[0] ? stats[0] : {},
@@ -123,6 +141,7 @@ function renderLandingAfterAuth(req, res, authUser, toastMsg, toastType = 'succe
                     });
                 });
             });
+        });
         });
     });
 }
