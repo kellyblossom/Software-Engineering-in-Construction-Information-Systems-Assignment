@@ -1,0 +1,32 @@
+<tr>
+    <td class="fw-bold">#{{MaterialID}}</td>
+    <td class="text-center" hx-get="/materials/upload/{{MaterialID}}" hx-swap="outerHTML" style="cursor: pointer;" title="Click to upload or replace material photo">
+        {{#if Photo}}
+        <img src="{{Photo}}" alt="{{MaterialName}}" width="52" height="52" class="rounded border" style="object-fit: cover;">
+        {{else}}
+        <span class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-file-earmark-arrow-up"></i>
+        </span>
+        {{/if}}
+    </td>
+    <td class="fw-semibold">{{MaterialName}}</td>
+    <td><span class="badge bg-light text-dark border">{{CategoryName}}</span></td>
+    <td class="small">{{SupplierName}}</td>
+    <td class="fw-bold text-primary">${{BasePrice}}</td>
+    <td>
+        <div class="d-flex flex-wrap gap-1">
+            <button type="button" class="btn btn-sm btn-outline-info text-dark" title="Quick Add 10x to Draft RFQ"
+                    hx-post="/materials/{{MaterialID}}/quick-add-rfq">
+                <i class="bi bi-cart-plus"></i> +RFQ
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" title="Edit Material Inline"
+                    hx-get="/materials/edit/{{MaterialID}}" hx-target="closest tr" hx-swap="outerHTML">
+                <i class="bi bi-pencil"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" title="Delete Material"
+                    hx-delete="/materials/{{MaterialID}}" hx-target="closest tr" hx-swap="outerHTML">
+                <i class="bi bi-trash3-fill"></i>
+            </button>
+        </div>
+    </td>
+</tr>
