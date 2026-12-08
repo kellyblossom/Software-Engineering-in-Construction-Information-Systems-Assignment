@@ -1,0 +1,45 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="mb-1"><i class="bi bi-megaphone-fill text-warning me-2"></i>System Updates, Industry News &amp; Tenders (Sitemap C2 &amp; C3)</h3>
+        <p class="text-muted small mb-0">Stay informed on public construction tender invitations, material market indices, and Build-Sync platform releases.</p>
+    </div>
+    <div class="btn-group btn-group-sm" role="group">
+        <button class="btn {{#if filterAll}}btn-dark{{else}}btn-outline-dark{{/if}}" hx-get="/announcements" hx-target="#main">All</button>
+        <button class="btn {{#if filterTender}}btn-danger{{else}}btn-outline-danger{{/if}}" hx-get="/announcements?type=Tender" hx-target="#main">Tenders</button>
+        <button class="btn {{#if filterNews}}btn-primary{{else}}btn-outline-primary{{/if}}" hx-get="/announcements?type=News" hx-target="#main">Industry News</button>
+        <button class="btn {{#if filterSystem}}btn-info{{else}}btn-outline-info{{/if}}" hx-get="/announcements?type=System" hx-target="#main">System Updates</button>
+    </div>
+</div>
+
+<!-- Keyword Filter -->
+<form hx-get="/announcements" hx-target="#main" class="input-group mb-4 shadow-sm">
+    {{#unless filterAll}}
+    <input type="hidden" name="type" value="{{activeType}}">
+    {{/unless}}
+    <input type="search" name="keyword" value="{{keyword}}" class="form-control" placeholder="Search tender notices, material news, or announcements...">
+    <button type="submit" class="btn btn-dark"><i class="bi bi-search me-1"></i>Search</button>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th style="width: 85px;">ID</th>
+                <th style="width: 120px;">Category</th>
+                <th>Bulletin Title &amp; Details</th>
+                <th style="width: 125px;">Published</th>
+                <th style="width: 115px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="announcements-tbody">
+            {{#each articles}}
+                {{> announcements/row}}
+            {{/each}}
+            {{#unless articles}}
+            <tr>
+                <td colspan="5" class="text-center text-muted py-4">No announcements or tender notices match this filter.</td>
+            </tr>
+            {{/unless}}
+        </tbody>
+    </table>
+</div>

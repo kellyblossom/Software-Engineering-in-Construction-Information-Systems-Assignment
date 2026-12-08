@@ -1,0 +1,26 @@
+<tr>
+    <td class="fw-bold">#{{ArticleID}}</td>
+    <td>
+        {{#if isTender}}<span class="badge bg-danger"><i class="bi bi-file-earmark-ruled me-1"></i>Tender</span>{{/if}}
+        {{#if isNews}}<span class="badge bg-primary"><i class="bi bi-newspaper me-1"></i>News</span>{{/if}}
+        {{#if isSystem}}<span class="badge bg-info text-dark"><i class="bi bi-cpu me-1"></i>System</span>{{/if}}
+    </td>
+    <td>
+        <div class="fw-bold">{{Title}}</div>
+        <div class="small text-muted">{{Content}}</div>
+    </td>
+    <td class="small">{{PublishDate}}</td>
+    <td>
+        <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-primary" title="Edit Bulletin Inline"
+                    hx-get="/announcements/edit/{{ArticleID}}" hx-target="closest tr" hx-swap="outerHTML">
+                <i class="bi bi-pencil"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" title="Delete Bulletin"
+                    hx-delete="/announcements/{{ArticleID}}" hx-target="closest tr" hx-swap="outerHTML"
+                    hx-confirm="Delete announcement #{{ArticleID}}?">
+                <i class="bi bi-trash3-fill"></i>
+            </button>
+        </div>
+    </td>
+</tr>
