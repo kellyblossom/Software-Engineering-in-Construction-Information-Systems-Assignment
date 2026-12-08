@@ -167,7 +167,7 @@ app.get('/rfq/:orderID/quote-form', (req, res) => {
     });
 });
 
-// 3a. CREATE Quick Lump-Sum Quote (Story c)
+// 3a. CREATE Quick Lump-Sum Quote (Story c — with Open RFQ check & Duplicate-Bid Upsert safeguard)
 app.post('/quote/add', (req, res) => {
     const authUser = getAuthUser(req);
     const orderId = req.body.OrderID;
@@ -178,10 +178,40 @@ app.post('/quote/add', (req, res) => {
         return sendToastError(res, 'Please select an Open RFQ, a Supplier company, and enter a valid Quoted Total (> 0).');
     }
 
-    const SQL = "INSERT INTO QUOTE_MVP (OrderID, SupplierID, QuotedTotal, Status) VALUES (?, ?, ?, 'Pending')";
-    app.connection.execute(SQL, [orderId, supplierId, quotedTotal], (err, result) => {
-        if (err) return sendToastError(res, err);
-        renderSupplierWorkspace(req, res, `Submitted Quotation #${result.insertId} ($${quotedTotal.toFixed(2)}) for Order #${orderId}!`);
+    app.connection.execute("SELECT Status FROM ORDER_MVP WHERE OrderID = ?", [orderId], (oErr, oRows) => {
+        if (oErr || !oRows || oRows.length === 0) return sendToastError(res, oErr || 'RFQ Order not found.');
+        if (oRows[0].Status !== 'Pending') {
+            return sendToastError(res, `Order #${orderId} is currently '${oRows[0].Status}' and is no longer accepting quotations.`);
+        }
+
+        app.connection.execute(
+            "SELECT QuoteID FROM QUOTE_MVP WHERE OrderID = ? AND SupplierID = ? AND Status = 'Pending' LIMIT 1",
+            [orderId, supplierId],
+            (dupErr, dupRows) => {
+                if (dupErr) return sendToastError(res, dupErr);
+                if (dupRows && dupRows.length > 0) {
+                    const existingId = dupRows[0].QuoteID;
+                    app.connection.execute(
+                        "UPDATE QUOTE_MVP SET QuotedTotal = ? WHERE QuoteID = ?",
+                        [quotedTotal, existingId],
+                        (uErr) => {
+                            if (uErr) return sendToastError(res, uErr);
+                            renderSupplierWorkspace(
+                                req,
+                                res,
+                                `Revised existing Quotation #${existingId} to $${quotedTotal.toFixed(2)} for Order #${orderId}!`
+                            );
+                        }
+                    );
+                } else {
+                    const SQL = "INSERT INTO QUOTE_MVP (OrderID, SupplierID, QuotedTotal, Status) VALUES (?, ?, ?, 'Pending')";
+                    app.connection.execute(SQL, [orderId, supplierId, quotedTotal], (err, result) => {
+                        if (err) return sendToastError(res, err);
+                        renderSupplierWorkspace(req, res, `Submitted Quotation #${result.insertId} ($${quotedTotal.toFixed(2)}) for Order #${orderId}!`);
+                    });
+                }
+            }
+        );
     });
 });
 
