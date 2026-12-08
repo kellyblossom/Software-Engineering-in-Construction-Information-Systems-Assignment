@@ -76,8 +76,7 @@ function renderBackupPage(req, res, toastMsg = null, toastType = 'success') {
         SELECT o.OrderID, o.OrderDate, o.Status, c.CompanyName AS ContractorName
         FROM ORDER_MVP o
         LEFT JOIN COMPANY_MVP c ON o.ContractorID = c.CompanyID
-        WHERE o.Status IN ('Pending', 'Approved', 'Shipped')
-        ORDER BY o.OrderID DESC
+        ORDER BY FIELD(o.Status, 'Pending', 'Approved', 'Shipped', 'Delivered', 'Draft'), o.OrderID DESC
         LIMIT 40`;
 
     const suppliersSQL = `
