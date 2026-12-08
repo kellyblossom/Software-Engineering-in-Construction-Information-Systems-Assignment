@@ -25,6 +25,7 @@ erDiagram
         int CompanyID FK "MVP"
         string Email "MVP"
         string Role "MVP"
+        string Password "Assignment 5: Signed-Cookie Auth"
     }
 
     MATERIAL_MVP {
@@ -33,6 +34,7 @@ erDiagram
         int CategoryID FK "MVP"
         string MaterialName "MVP"
         float BasePrice "MVP"
+        string Photo "Assignment 5: Uploaded Image URL"
     }
 
     ORDER_MVP {
@@ -40,7 +42,7 @@ erDiagram
         int ContractorID FK "MVP"
         int CreatedBy_UserID FK "MVP"
         date OrderDate "MVP"
-        string Status "MVP: Pending, Approved"
+        string Status "Lifecycle: Draft, Pending, Approved, Shipped, Delivered"
     }
 
     ORDER_ITEM_MVP {
@@ -88,6 +90,7 @@ erDiagram
         int BackupSupplierID FK "Future Scope"
         float Fee "Future Scope: fee"
         string TriggerCondition "Future Scope: Trigger condition (e.g: 3-day delay)"
+        string Status "Assignment 5: Pending, Accepted, Declined"
     }
 
     BANNER_AD_FUTURE {

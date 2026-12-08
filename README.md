@@ -133,3 +133,18 @@ graph LR
 * Global: View Sponsored Ads from Suppliers  ![Future Scope](https://img.shields.io/badge/-Future%20Scope-d1ecf1?style=flat)
 * Global: Read System Updates & Industry News  ![Future Scope](https://img.shields.io/badge/-Future%20Scope-d1ecf1?style=flat)
 * Global: Hunt for Daily Discover / Flash Deals  ![Future Scope](https://img.shields.io/badge/-Future%20Scope-d1ecf1?style=flat)
+
+---
+
+## 3. Web Application Architecture & Implemented Workflows (Assignment #4 & #5)
+
+### Technology Stack
+* **Backend:** Node.js (Docker), `express@5`, `express-handlebars` (`.hbs`), `cookie-parser` (Signed Cookies), `express-fileupload`
+* **Frontend:** `htmx.org@4.0.1` (`hx-get`, `hx-post`, `hx-put`, `hx-delete`, `<hx-partial>`, `HX-Trigger`, Active Search, Infinite Scroll, `HX-History-Restore-Request`), `bootstrap@5.3` + `bootstrap-icons`
+* **Database:** MySQL 8/9 (`mysql2` Connection Pool, Prepared Statements `?`, ACID Transactions across all 12 3NF tables in `ERModel.md`)
+
+### End-to-End Procurement Story & Modules
+1. **Material Catalog & Categories (`/materials`, `/categories`):** Active 400ms keyword search, Category & Supplier filters, price/name sorting, Infinite Scroll pagination, multipart photo upload, CSV price-book export, and 1-click `+RFQ` cart addition.
+2. **Contractor RFQ & Quote Comparison (`/orders`, `/orders/:id/po`):** Editable `Draft` RFQs with `HX-Trigger` cart synchronization, draft lock upon publishing (`Draft -> Pending`), Lowest-Bid comparison, ACID transactional quote award (`Approved`), site delivery confirmation (`Delivered`), CSV export, and printable Purchase Order vouchers.
+3. **Supplier Bidding & Fulfillment (`/supplier`):** Open RFQ feed, interactive itemized line-item quotation builder (`QUOTE_MVP` + `QUOTE_ITEM_PHASE2`), duplicate-bid upsert safeguard, win-rate analytics, and shipment dispatch (`Approved -> Shipped`).
+4. **Accounts, SaaS Subscriptions & Future Scope (`/auth`, `/companies`, `/plans`, `/backup`, `/announcements`, `/banners`):** Signed-cookie authentication with 1-click Contractor/Supplier demo switcher, password management, SaaS tier upgrades, Supply Chain Backup Contingency plans (`BC6`/`BS5`), Industry News & Tenders (`C2`/`C3`), Sponsored Supplier Ads (`C1`), and Daily Flash Deals (`F`).
