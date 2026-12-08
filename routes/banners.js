@@ -3,6 +3,7 @@ const app = express.Router();
 const {
     toastPartial,
     sendToastError,
+    sendUpgradeRequired,
     doSQL,
     getAuthUser,
     renderWithToast
@@ -77,8 +78,11 @@ app.get(['/', ''], (req, res) => {
     renderBannersPage(req, res);
 });
 
-// 2. CREATE Sponsored Supplier Banner Campaign (POST /banners/add)
+// 2. CREATE Sponsored Supplier Banner Campaign (POST /banners/add) — Pro Tier+
 app.post('/add', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageBanners) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Launch Sponsored Supplier Banner Campaigns');
+    }
     const authUser = getAuthUser(req);
     const supplierId = parseInt(req.body.SupplierID, 10) || (authUser && authUser.isSupplier ? authUser.companyId : null);
     const adTitle = (req.body.AdTitle || '').trim();
@@ -107,16 +111,22 @@ app.post('/add', (req, res) => {
     });
 });
 
-// 3a. GET Inline Edit Form for Banner Campaign (HTMX Lab Section 6.4)
+// 3a. GET Inline Edit Form for Banner Campaign (HTMX Lab Section 6.4) — Pro Tier+
 app.get('/edit/:id', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageBanners) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Edit Sponsored Supplier Banner Campaigns');
+    }
     fetchBannerRow(req.params.id, (err, rows) => {
         if (err || !rows || rows.length === 0) return sendToastError(res, err || 'Banner campaign not found.');
         res.render('banners/edit', decorateBanner(rows[0]));
     });
 });
 
-// 3b. PUT Update Banner Campaign Inline
+// 3b. PUT Update Banner Campaign Inline — Pro Tier+
 app.put('/:id', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageBanners) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Update Sponsored Supplier Banner Campaigns');
+    }
     const id = req.params.id;
     const renderSavedRow = (toastMsg = null) => {
         fetchBannerRow(id, (err, rows) => {
@@ -150,8 +160,11 @@ app.put('/:id', (req, res) => {
     );
 });
 
-// 4. DELETE Banner Campaign via hx-delete
+// 4. DELETE Banner Campaign via hx-delete — Pro Tier+
 app.delete('/:id', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageBanners) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Remove Sponsored Supplier Banner Campaigns');
+    }
     const id = req.params.id;
     doSQL(app.connection, "DELETE FROM BANNER_AD_FUTURE WHERE AdID = ?", [id], res, () => {
         res.send(toastPartial(`Removed Sponsored Banner Campaign #${id}.`, 'warning'));

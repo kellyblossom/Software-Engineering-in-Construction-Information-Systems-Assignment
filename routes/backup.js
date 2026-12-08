@@ -3,6 +3,7 @@ const app = express.Router();
 const {
     toastPartial,
     sendToastError,
+    sendUpgradeRequired,
     doSQL,
     getAuthUser,
     renderWithToast
@@ -117,8 +118,11 @@ app.get(['/', ''], (req, res) => {
     renderBackupPage(req, res);
 });
 
-// 2. CREATE Backup Plan Contingency Request (BC6)
+// 2. CREATE Backup Plan Contingency Request (BC6) — Enterprise Only
 app.post('/add', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageBackup) {
+        return sendUpgradeRequired(req, res, 'Enterprise', 'Supply Chain Backup Contingency Plans');
+    }
     const primaryOrderId = parseInt(req.body.PrimaryOrderID, 10);
     const backupSupplierId = parseInt(req.body.BackupSupplierID, 10);
     const fee = parseFloat(req.body.Fee);
@@ -144,16 +148,22 @@ app.post('/add', (req, res) => {
     });
 });
 
-// 3a. GET Inline Edit Form for Backup Plan (HTMX Lab Section 6.4)
+// 3a. GET Inline Edit Form for Backup Plan (HTMX Lab Section 6.4) — Enterprise Only
 app.get('/edit/:id', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageBackup) {
+        return sendUpgradeRequired(req, res, 'Enterprise', 'Edit Backup Contingency Plans');
+    }
     fetchBackupRow(req.params.id, (err, rows) => {
         if (err || !rows || rows.length === 0) return sendToastError(res, err || 'Backup Plan not found.');
         res.render('backup/edit', decorateBackup(rows[0]));
     });
 });
 
-// 3b. PUT Update Backup Plan Fee & Trigger Condition Inline
+// 3b. PUT Update Backup Plan Fee & Trigger Condition Inline — Enterprise Only
 app.put('/:id', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageBackup) {
+        return sendUpgradeRequired(req, res, 'Enterprise', 'Update Backup Contingency Plans');
+    }
     const id = req.params.id;
     if (req.body.action === 'cancel') {
         return fetchBackupRow(id, (err, rows) => {
@@ -182,8 +192,11 @@ app.put('/:id', (req, res) => {
     );
 });
 
-// 4. POST Supplier Accept / Decline Backup Contingency Request (BS5)
+// 4. POST Supplier Accept / Decline Backup Contingency Request (BS5) — Enterprise Only
 app.post('/:id/status', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageBackup) {
+        return sendUpgradeRequired(req, res, 'Enterprise', 'Accept or Decline Backup Contingency Requests');
+    }
     const id = req.params.id;
     const nextStatus = req.body.Status === 'Accepted' ? 'Accepted' : 'Declined';
     doSQL(
@@ -207,8 +220,11 @@ app.post('/:id/status', (req, res) => {
     );
 });
 
-// 5. DELETE Backup Plan via hx-delete
+// 5. DELETE Backup Plan via hx-delete — Enterprise Only
 app.delete('/:id', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageBackup) {
+        return sendUpgradeRequired(req, res, 'Enterprise', 'Delete Backup Contingency Plans');
+    }
     const id = req.params.id;
     doSQL(app.connection, "DELETE FROM BACKUP_PLAN_FUTURE WHERE PlanID = ?", [id], res, () => {
         res.send(toastPartial(`Removed Backup Contingency Plan #${id}.`, 'warning'));

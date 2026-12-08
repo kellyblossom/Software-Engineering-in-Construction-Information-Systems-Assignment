@@ -3,6 +3,7 @@ const app = express.Router();
 const {
     toastPartial,
     sendToastError,
+    sendUpgradeRequired,
     doSQL,
     getAuthUser,
     renderWithToast
@@ -66,8 +67,11 @@ app.get(['/', ''], (req, res) => {
     renderAnnouncements(req, res);
 });
 
-// 2. CREATE New Construction Tender / News Bulletin (POST /announcements/add)
+// 2. CREATE New Construction Tender / News Bulletin (POST /announcements/add) — Enterprise Only
 app.post('/add', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageAnnouncements) {
+        return sendUpgradeRequired(req, res, 'Enterprise', 'Publish Construction Tenders & Announcements');
+    }
     const title = (req.body.Title || '').trim();
     const content = (req.body.Content || '').trim();
     const validTypes = ['System', 'News', 'Tender'];
@@ -97,8 +101,11 @@ app.post('/add', (req, res) => {
     });
 });
 
-// 3a. GET Inline Edit Form for Announcement Row (HTMX Lab Section 6.4)
+// 3a. GET Inline Edit Form for Announcement Row (HTMX Lab Section 6.4) — Enterprise Only
 app.get('/edit/:id', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageAnnouncements) {
+        return sendUpgradeRequired(req, res, 'Enterprise', 'Edit Construction Tenders & Announcements');
+    }
     doSQL(
         app.connection,
         "SELECT ArticleID, Title, Content, PublishDate, ArticleType FROM ANNOUNCEMENT_FUTURE WHERE ArticleID = ?",
@@ -111,8 +118,11 @@ app.get('/edit/:id', (req, res) => {
     );
 });
 
-// 3b. PUT Update Announcement Inline
+// 3b. PUT Update Announcement Inline — Enterprise Only
 app.put('/:id', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageAnnouncements) {
+        return sendUpgradeRequired(req, res, 'Enterprise', 'Update Construction Tenders & Announcements');
+    }
     const id = req.params.id;
     const loadAndRenderRow = (toastMsg = null) => {
         doSQL(
@@ -150,8 +160,11 @@ app.put('/:id', (req, res) => {
     );
 });
 
-// 4. DELETE Announcement via hx-delete
+// 4. DELETE Announcement via hx-delete — Enterprise Only
 app.delete('/:id', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canManageAnnouncements) {
+        return sendUpgradeRequired(req, res, 'Enterprise', 'Delete Construction Tenders & Announcements');
+    }
     const id = req.params.id;
     doSQL(app.connection, "DELETE FROM ANNOUNCEMENT_FUTURE WHERE ArticleID = ?", [id], res, () => {
         res.send(toastPartial(`Deleted bulletin #${id}.`, 'warning'));
