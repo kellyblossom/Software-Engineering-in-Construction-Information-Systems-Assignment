@@ -20,7 +20,7 @@
         <form hx-post="/banners/add" hx-target="#banners-tbody" hx-swap="afterbegin"
               hx-on::after-request="if(event.detail.successful) this.reset()"
               class="row g-2 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-4">
                 <label class="form-label small text-muted mb-1">Sponsor Supplier</label>
                 <select name="SupplierID" class="form-select" required>
                     <option value="">-- Select Supplier --</option>
@@ -29,11 +29,11 @@
                     {{/each}}
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-5">
                 <label class="form-label small text-muted mb-1">Campaign Headline</label>
                 <input type="text" name="AdTitle" class="form-control" placeholder="e.g. 10% Off Seismic Rebar Bulk Orders" required>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
                 <label class="form-label small text-muted mb-1">Banner Artwork</label>
                 <select name="ImageURL" class="form-select">
                     <option value="/images/supplier-partners.svg">Supplier Warehouse</option>
@@ -41,16 +41,18 @@
                     <option value="/images/contractor-project.svg">Engineering Blueprint</option>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-4">
                 <label class="form-label small text-muted mb-1">Start Date</label>
                 <input type="date" name="StartDate" value="{{today}}" class="form-control" required>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-4">
                 <label class="form-label small text-muted mb-1">End Date</label>
-                <div class="d-flex gap-1">
-                    <input type="date" name="EndDate" value="{{nextMonth}}" class="form-control" required>
-                    <button type="submit" class="btn btn-success fw-semibold">Add</button>
-                </div>
+                <input type="date" name="EndDate" value="{{nextMonth}}" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-success w-100 fw-semibold text-nowrap">
+                    <i class="bi bi-plus-circle me-1"></i>Launch Campaign
+                </button>
             </div>
         </form>
     </div>
