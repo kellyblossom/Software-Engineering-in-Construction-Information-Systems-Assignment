@@ -15,7 +15,8 @@
                 <i class="bi bi-pencil"></i>
             </button>
             <button type="button" class="btn btn-sm btn-outline-danger" title="Delete Company"
-                    hx-delete="/companies/{{CompanyID}}" hx-target="closest tr" hx-swap="outerHTML">
+                    hx-delete="/companies/{{CompanyID}}" hx-target="closest tr" hx-swap="outerHTML"
+                    hx-confirm="Delete partner company '{{CompanyName}}' (#{{CompanyID}})?">
                 <i class="bi bi-trash3-fill"></i>
             </button>
         </div>

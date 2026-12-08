@@ -131,7 +131,8 @@
                         <td><span class="badge bg-secondary">{{SubscriberCount}}</span></td>
                         <td class="text-center">
                             <button class="btn btn-sm btn-outline-danger"
-                                    hx-delete="/plans/{{PlanID}}" hx-target="closest tr" hx-swap="outerHTML">
+                                    hx-delete="/plans/{{PlanID}}" hx-target="closest tr" hx-swap="outerHTML"
+                                    hx-confirm="Delete subscription tier '{{PlanName}}' (#{{PlanID}})?">
                                 <i class="bi bi-trash3-fill"></i>
                             </button>
                         </td>
