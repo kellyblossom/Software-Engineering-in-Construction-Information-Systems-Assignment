@@ -1,6 +1,7 @@
 const express = require('express');
 const app = express.Router();
 const {
+    buildToastBox,
     sendToastError,
     getAuthUser,
     renderWithToast
@@ -276,5 +277,42 @@ app.post('/logout', (req, res) => {
     clearAuthCookies(res);
     renderLandingAfterAuth(req, res, null, 'You have signed out safely.', 'info');
 });
+
+// PUT / POST /auth/password - Update Logged-In User Account Password (BC7 / BS4)
+function handlePasswordChange(req, res) {
+    const authUser = getAuthUser(req);
+    if (!authUser || !authUser.userId) {
+        return sendToastError(res, 'Please sign in first to update your account password.');
+    }
+    const currentPwd = (req.body.currentPassword || '').trim();
+    const newPwd = (req.body.newPassword || '').trim();
+    if (!currentPwd || !newPwd || newPwd.length < 4) {
+        return sendToastError(res, 'Please enter your current password and a new password (at least 4 characters).');
+    }
+
+    app.connection.execute(
+        "SELECT Password FROM USER_MVP WHERE UserID = ? LIMIT 1",
+        [authUser.userId],
+        (err, rows) => {
+            if (err || !rows || rows.length === 0) return sendToastError(res, err || 'User account not found.');
+            if (rows[0].Password !== currentPwd) {
+                return sendToastError(res, 'Current password is incorrect.');
+            }
+            app.connection.execute(
+                "UPDATE USER_MVP SET Password = ? WHERE UserID = ?",
+                [newPwd, authUser.userId],
+                (uErr) => {
+                    if (uErr) return sendToastError(res, uErr);
+                    res.set('HX-Retarget', '#toast');
+                    res.set('HX-Reswap', 'innerHTML');
+                    res.send(buildToastBox(`Password updated successfully for ${authUser.email}!`, 'success'));
+                }
+            );
+        }
+    );
+}
+
+app.put('/password', handlePasswordChange);
+app.post('/password', handlePasswordChange);
 
 module.exports = app;
