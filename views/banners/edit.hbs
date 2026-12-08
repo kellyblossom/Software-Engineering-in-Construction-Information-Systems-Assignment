@@ -1,0 +1,35 @@
+<tr class="table-warning">
+    <td class="fw-bold">#{{AdID}}</td>
+    <td>
+        <input type="text" name="ImageURL" value="{{ImageURL}}" class="form-control form-control-sm" placeholder="/images/...">
+    </td>
+    <td>
+        <input type="text" name="AdTitle" value="{{AdTitle}}" class="form-control form-control-sm mb-1" required>
+        <div class="small text-muted">Sponsor: {{SupplierName}}</div>
+    </td>
+    <td>
+        <div class="d-flex flex-column gap-1">
+            <input type="date" name="StartDate" value="{{StartDate}}" class="form-control form-control-sm" required>
+            <input type="date" name="EndDate" value="{{EndDate}}" class="form-control form-control-sm" required>
+        </div>
+    </td>
+    <td><span class="badge bg-secondary">Editing</span></td>
+    <td>
+        <div class="d-flex flex-column gap-1">
+            <button type="button" class="btn btn-sm btn-success"
+                    hx-put="/banners/{{AdID}}"
+                    hx-include="closest tr"
+                    hx-target="closest tr"
+                    hx-swap="outerHTML">
+                <i class="bi bi-check-lg"></i> Save
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary"
+                    hx-put="/banners/{{AdID}}"
+                    hx-vals='{"action":"cancel"}'
+                    hx-target="closest tr"
+                    hx-swap="outerHTML">
+                Cancel
+            </button>
+        </div>
+    </td>
+</tr>

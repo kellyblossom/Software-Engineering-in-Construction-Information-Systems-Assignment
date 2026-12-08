@@ -1,6 +1,7 @@
 const express = require('express');
 const app = express.Router();
 const {
+    toastPartial,
     sendToastError,
     doSQL,
     getAuthUser,
@@ -103,6 +104,57 @@ app.post('/add', (req, res) => {
                 `Launched Sponsored Banner Campaign #${result.insertId} ("${adTitle}")!`
             );
         });
+    });
+});
+
+// 3a. GET Inline Edit Form for Banner Campaign (HTMX Lab Section 6.4)
+app.get('/edit/:id', (req, res) => {
+    fetchBannerRow(req.params.id, (err, rows) => {
+        if (err || !rows || rows.length === 0) return sendToastError(res, err || 'Banner campaign not found.');
+        res.render('banners/edit', decorateBanner(rows[0]));
+    });
+});
+
+// 3b. PUT Update Banner Campaign Inline
+app.put('/:id', (req, res) => {
+    const id = req.params.id;
+    const renderSavedRow = (toastMsg = null) => {
+        fetchBannerRow(id, (err, rows) => {
+            if (err || !rows || rows.length === 0) return sendToastError(res, err || 'Banner campaign not found.');
+            renderWithToast(res, 'banners/row', decorateBanner(rows[0]), toastMsg);
+        });
+    };
+
+    if (req.body.action === 'cancel') {
+        return renderSavedRow(null);
+    }
+
+    const adTitle = (req.body.AdTitle || '').trim();
+    const imageUrl = (req.body.ImageURL || '/images/supplier-partners.svg').trim();
+    const startDate = req.body.StartDate || new Date().toISOString().slice(0, 10);
+    const endDate = req.body.EndDate || startDate;
+
+    if (!adTitle) {
+        return sendToastError(res, 'Campaign Headline cannot be empty.');
+    }
+    if (endDate < startDate) {
+        return sendToastError(res, 'Campaign End Date cannot be earlier than Start Date.');
+    }
+
+    doSQL(
+        app.connection,
+        "UPDATE BANNER_AD_FUTURE SET AdTitle = ?, ImageURL = ?, StartDate = ?, EndDate = ? WHERE AdID = ?",
+        [adTitle, imageUrl, startDate, endDate, id],
+        res,
+        () => renderSavedRow(`Updated Sponsored Banner Campaign #${id}!`)
+    );
+});
+
+// 4. DELETE Banner Campaign via hx-delete
+app.delete('/:id', (req, res) => {
+    const id = req.params.id;
+    doSQL(app.connection, "DELETE FROM BANNER_AD_FUTURE WHERE AdID = ?", [id], res, () => {
+        res.send(toastPartial(`Removed Sponsored Banner Campaign #${id}.`, 'warning'));
     });
 });
 
