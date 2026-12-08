@@ -1,6 +1,7 @@
 const express = require('express');
 const app = express.Router();
 const {
+    toastPartial,
     sendToastError,
     doSQL,
     getAuthUser,
@@ -93,6 +94,67 @@ app.post('/add', (req, res) => {
                 );
             }
         );
+    });
+});
+
+// 3a. GET Inline Edit Form for Announcement Row (HTMX Lab Section 6.4)
+app.get('/edit/:id', (req, res) => {
+    doSQL(
+        app.connection,
+        "SELECT ArticleID, Title, Content, PublishDate, ArticleType FROM ANNOUNCEMENT_FUTURE WHERE ArticleID = ?",
+        [req.params.id],
+        res,
+        (rows) => {
+            if (!rows || rows.length === 0) return sendToastError(res, 'Announcement not found.');
+            res.render('announcements/edit', decorateArticle(rows[0]));
+        }
+    );
+});
+
+// 3b. PUT Update Announcement Inline
+app.put('/:id', (req, res) => {
+    const id = req.params.id;
+    const loadAndRenderRow = (toastMsg = null) => {
+        doSQL(
+            app.connection,
+            "SELECT ArticleID, Title, Content, PublishDate, ArticleType FROM ANNOUNCEMENT_FUTURE WHERE ArticleID = ?",
+            [id],
+            res,
+            (rows) => {
+                if (!rows || rows.length === 0) return sendToastError(res, 'Announcement not found.');
+                renderWithToast(res, 'announcements/row', decorateArticle(rows[0]), toastMsg);
+            }
+        );
+    };
+
+    if (req.body.action === 'cancel') {
+        return loadAndRenderRow(null);
+    }
+
+    const title = (req.body.Title || '').trim();
+    const content = (req.body.Content || '').trim();
+    const validTypes = ['System', 'News', 'Tender'];
+    const articleType = validTypes.includes(req.body.ArticleType) ? req.body.ArticleType : 'News';
+    const publishDate = req.body.PublishDate || new Date().toISOString().slice(0, 10);
+
+    if (!title || !content) {
+        return sendToastError(res, 'Bulletin Title and Content cannot be empty.');
+    }
+
+    doSQL(
+        app.connection,
+        "UPDATE ANNOUNCEMENT_FUTURE SET Title = ?, Content = ?, PublishDate = ?, ArticleType = ? WHERE ArticleID = ?",
+        [title, content, publishDate, articleType, id],
+        res,
+        () => loadAndRenderRow(`Updated bulletin #${id} ("${title}")!`)
+    );
+});
+
+// 4. DELETE Announcement via hx-delete
+app.delete('/:id', (req, res) => {
+    const id = req.params.id;
+    doSQL(app.connection, "DELETE FROM ANNOUNCEMENT_FUTURE WHERE ArticleID = ?", [id], res, () => {
+        res.send(toastPartial(`Deleted bulletin #${id}.`, 'warning'));
     });
 });
 

@@ -1,0 +1,35 @@
+<tr class="table-warning">
+    <td class="fw-bold">#{{ArticleID}}</td>
+    <td>
+        <select name="ArticleType" class="form-select form-select-sm">
+            <option value="Tender" {{#if isTender}}selected{{/if}}>Tender</option>
+            <option value="News" {{#if isNews}}selected{{/if}}>News</option>
+            <option value="System" {{#if isSystem}}selected{{/if}}>System</option>
+        </select>
+    </td>
+    <td>
+        <input type="text" name="Title" value="{{Title}}" class="form-control form-control-sm mb-1" required>
+        <input type="text" name="Content" value="{{Content}}" class="form-control form-control-sm" required>
+    </td>
+    <td>
+        <input type="date" name="PublishDate" value="{{PublishDate}}" class="form-control form-control-sm" required>
+    </td>
+    <td>
+        <div class="d-flex flex-column gap-1">
+            <button type="button" class="btn btn-sm btn-success"
+                    hx-put="/announcements/{{ArticleID}}"
+                    hx-include="closest tr"
+                    hx-target="closest tr"
+                    hx-swap="outerHTML">
+                <i class="bi bi-check-lg"></i> Save
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary"
+                    hx-put="/announcements/{{ArticleID}}"
+                    hx-vals='{"action":"cancel"}'
+                    hx-target="closest tr"
+                    hx-swap="outerHTML">
+                Cancel
+            </button>
+        </div>
+    </td>
+</tr>
