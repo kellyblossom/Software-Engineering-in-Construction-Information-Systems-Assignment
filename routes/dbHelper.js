@@ -85,6 +85,22 @@ function renderWithToast(res, view, data, toastMsg, toastType = 'success', extra
 
 function ensureSchema(pool, done) {
     const steps = [
+        // 0. Create Phase 2 QUOTE_ITEM_PHASE2 table (from ERModel.md) if missing in the A3 database
+        (next) => {
+            const createSQL = `
+                CREATE TABLE IF NOT EXISTS QUOTE_ITEM_PHASE2 (
+                    QuoteID INT NOT NULL,
+                    MaterialID INT NOT NULL,
+                    QuotedUnitPrice FLOAT NOT NULL,
+                    PRIMARY KEY (QuoteID, MaterialID),
+                    CONSTRAINT fk_quoteitem_quote FOREIGN KEY (QuoteID) REFERENCES QUOTE_MVP(QuoteID) ON DELETE CASCADE,
+                    CONSTRAINT fk_quoteitem_material FOREIGN KEY (MaterialID) REFERENCES MATERIAL_MVP(MaterialID)
+                )`;
+            pool.query(createSQL, (err) => {
+                if (err) console.error('ensureSchema QUOTE_ITEM_PHASE2:', err.sqlMessage || err);
+                next();
+            });
+        },
         // 1. Check and expand ORDER_MVP chk_orderStatus constraint
         (next) => {
             const q = `SELECT CHECK_CLAUSE FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS

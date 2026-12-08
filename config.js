@@ -5,7 +5,7 @@ const config = {
     cookieSecret: env.COOKIE_SECRET || "buildsync_secret",
     uploadDir: env.UPLOAD_DIR || "/app/public/photos",
     db: {
-        host: env.DB_HOST || "172.17.0.4",
+        host: env.DB_HOST || "172.17.0.2",
         user: env.DB_USER || "root",
         password: env.DB_PASSWORD || "123456",
         database: env.DB_NAME || "BuildSync",
