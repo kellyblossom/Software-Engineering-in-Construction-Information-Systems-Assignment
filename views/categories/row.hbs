@@ -1,0 +1,27 @@
+<tr class="align-middle">
+    <td>
+        <span class="btn btn-sm btn-danger me-2" title="Delete Category"
+              hx-delete="/categories/{{CategoryID}}" hx-target="closest tr" hx-swap="outerHTML">
+            <i class="bi bi-trash3-fill"></i>
+        </span>
+        <span class="fw-bold">#{{CategoryID}}</span>
+    </td>
+    <td>
+        <span class="btn btn-sm btn-outline-primary me-2" title="Edit Category Name"
+              hx-get="/categories/{{CategoryID}}" hx-target="closest td">
+            <i class="bi bi-pencil"></i>
+        </span>
+        <span class="fw-semibold">{{CategoryName}}</span>
+    </td>
+    <td>
+        <span class="badge bg-secondary">{{MaterialCount}} materials</span>
+    </td>
+    <td class="text-end pe-3">
+        <a class="btn btn-sm btn-outline-dark"
+           href="/materials?categoryID={{CategoryID}}"
+           hx-get="/materials?categoryID={{CategoryID}}"
+           hx-target="#main" hx-push-url="true">
+            Browse <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </td>
+</tr>

@@ -1,0 +1,47 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="mb-1"><i class="bi bi-tags-fill text-primary me-2"></i>Construction Material Categories (Phase 2 Catalog — Sitemap E)</h3>
+        <p class="text-muted small mb-0">Inline HTMX CRUD: Add new category rows seamlessly, click the pencil icon to edit inline, or browse categorized materials.</p>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="/materials" hx-get="/materials" hx-target="#main" hx-push-url="true">
+        <i class="bi bi-box-seam me-1"></i>Go to Materials Catalog
+    </a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width: 140px;">ID &amp; Delete</th>
+                    <th>Category Name (Click Pencil to Edit Inline)</th>
+                    <th style="width: 160px;">Linked Materials</th>
+                    <th style="width: 180px;" class="text-end pe-3">Catalog View</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each categories}}
+                    {{> categories/row}}
+                {{/each}}
+                <!-- Inline Add Row using hx-swap="beforebegin" (HTMX Lab Section 6.2) -->
+                <tr id="add-category-row" class="table-light">
+                    <td colspan="4" class="p-3">
+                        <form hx-post="/categories" hx-target="closest tr" hx-swap="beforebegin"
+                              hx-on::after-request="if(event.detail.successful) this.reset()"
+                              class="row g-2 align-items-center justify-content-center">
+                            <div class="col-sm-7 col-md-6">
+                                <input type="text" name="CategoryName" class="form-control"
+                                       placeholder="Enter new material category (e.g. Precast Concrete &amp; Glass)..." required>
+                            </div>
+                            <div class="col-sm-3 col-md-2">
+                                <button type="submit" class="btn btn-success w-100 fw-semibold">
+                                    <i class="bi bi-plus-circle-fill me-1"></i>Add Category
+                                </button>
+                            </div>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

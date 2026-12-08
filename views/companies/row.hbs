@@ -1,0 +1,23 @@
+<tr>
+    <td class="fw-bold">#{{CompanyID}}</td>
+    <td>
+        {{#if isContractor}}<span class="badge bg-info text-dark">Contractor</span>{{/if}}
+        {{#if isSupplier}}<span class="badge bg-warning text-dark">Supplier</span>{{/if}}
+    </td>
+    <td class="fw-semibold">{{CompanyName}}</td>
+    <td><code>{{TaxCode}}</code></td>
+    <td class="small">{{Address}}</td>
+    <td><span class="badge bg-light text-dark border">{{PlanLabel}}</span></td>
+    <td>
+        <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-primary" title="Edit Company Inline"
+                    hx-get="/companies/edit/{{CompanyID}}" hx-target="closest tr" hx-swap="outerHTML">
+                <i class="bi bi-pencil"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" title="Delete Company"
+                    hx-delete="/companies/{{CompanyID}}" hx-target="closest tr" hx-swap="outerHTML">
+                <i class="bi bi-trash3-fill"></i>
+            </button>
+        </div>
+    </td>
+</tr>

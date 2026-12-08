@@ -1,0 +1,9 @@
+<form hx-put="/categories/{{CategoryID}}" hx-target="closest tr" hx-swap="outerHTML" class="d-flex align-items-center gap-2">
+    <input type="text" name="CategoryName" value="{{CategoryName}}" class="form-control form-control-sm" style="max-width: 300px;" required>
+    <button type="submit" class="btn btn-sm btn-success" title="Update" name="action" value="update">
+        <i class="bi bi-check-lg"></i>
+    </button>
+    <button type="submit" class="btn btn-sm btn-warning" title="Cancel" name="action" value="cancel" formnovalidate>
+        <i class="bi bi-x-lg"></i>
+    </button>
+</form>

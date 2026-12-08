@@ -1,34 +1,82 @@
-<h3 class="mb-3"><i class="bi bi-box-seam"></i> Material Management & Catalog (Story a)</h3>
-
-{{#if errorMsg}}
-<div class="alert alert-danger">{{errorMsg}}</div>
-{{/if}}
-
-<!-- E: Categories Filter (By Material & By Supplier) -->
-<div class="mb-3 d-flex flex-wrap gap-2 align-items-center bg-white p-2 rounded border">
-    <span class="fw-bold me-2">Filter By Category:</span>
-    <button class="btn btn-sm btn-outline-dark" hx-get="/materials" hx-target="#main">All</button>
-    {{#each categories}}
-    <button class="btn btn-sm btn-outline-primary" hx-get="/materials?categoryID={{CategoryID}}" hx-target="#main">
-        {{CategoryName}}
-    </button>
-    {{/each}}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="mb-1"><i class="bi bi-box-seam text-primary me-2"></i>Material Management &amp; Catalog (Story a — Sitemap D1 &amp; E)</h3>
+        <p class="text-muted small mb-0">Active keyword search, Category &amp; Supplier filtering, Infinite Scroll, Photo Upload, and Supplier CRUD.</p>
+    </div>
+    <a class="btn btn-outline-dark btn-sm" href="/categories" hx-get="/categories" hx-target="#main" hx-push-url="true">
+        <i class="bi bi-tags me-1"></i>Manage Material Categories
+    </a>
 </div>
 
-<!-- Form Add new materials (Supplier posts products) -->
-<div class="card mb-4 shadow-sm">
-    <div class="card-header bg-primary text-white fw-bold">Post New Construction Material (Supplier CRUD)</div>
-    <div class="card-body">
-        <form hx-post="/materials/add" hx-target="#main" class="row g-2">
+<!-- E: Active Search & Master-Detail Filter Bar (HTMX Lab Section 7.3 & 7.4) -->
+<div id="materials-filter-bar" class="card shadow-sm border-0 mb-3">
+    <div class="card-body py-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold text-muted mb-1">
+                    <i class="bi bi-search me-1"></i>Active Keyword Search (400ms debounce)
+                </label>
+                <input type="search" name="keyword" value="{{keyword}}" class="form-control"
+                       placeholder="Type material name (e.g. Steel, Cement, Pipe)..."
+                       hx-get="/materials/list"
+                       hx-target="#materials-results"
+                       hx-include="#materials-filter-bar"
+                       hx-trigger="keyup changed delay:400ms, search">
+            </div>
             <div class="col-md-3">
-                <select name="SupplierID" class="form-select" required>
-                    <option value="">-- Select Supplier --</option>
-                    {{#each suppliers}}
-                    <option value="{{CompanyID}}">{{CompanyName}}</option>
+                <label class="form-label small fw-semibold text-muted mb-1">By Material Category (E_Mat)</label>
+                <select name="categoryID" class="form-select"
+                        hx-get="/materials/list"
+                        hx-target="#materials-results"
+                        hx-include="#materials-filter-bar">
+                    <option value="">All Categories</option>
+                    {{#each categories}}
+                    <option value="{{CategoryID}}" {{#if isSelected}}selected{{/if}}>{{CategoryName}}</option>
                     {{/each}}
                 </select>
             </div>
             <div class="col-md-3">
+                <label class="form-label small fw-semibold text-muted mb-1">By Supplier Company (E_Sup)</label>
+                <select name="supplierID" class="form-select"
+                        hx-get="/materials/list"
+                        hx-target="#materials-results"
+                        hx-include="#materials-filter-bar">
+                    <option value="">All Suppliers</option>
+                    {{#each suppliers}}
+                    <option value="{{CompanyID}}" {{#if isSelected}}selected{{/if}}>{{CompanyName}}</option>
+                    {{/each}}
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="button" class="btn btn-outline-secondary w-100" title="Reset Filters"
+                        hx-get="/materials" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Story (a): Supplier Posts New Construction Material -->
+<div class="card mb-4 shadow-sm border-0">
+    <div class="card-header bg-primary text-white fw-bold py-2">
+        <i class="bi bi-plus-circle me-1"></i>Post New Construction Material (Supplier CRUD)
+    </div>
+    <div class="card-body">
+        <form hx-post="/materials/add" hx-target="#materials-tbody" hx-swap="afterbegin"
+              hx-on::after-request="if(event.detail.successful) this.reset()"
+              class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Supplier Company</label>
+                <select name="SupplierID" class="form-select" required>
+                    <option value="">-- Select Supplier --</option>
+                    {{#each suppliers}}
+                    <option value="{{CompanyID}}" {{#if isCurrentAuth}}selected{{/if}}>{{CompanyName}}</option>
+                    {{/each}}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Material Category</label>
                 <select name="CategoryID" class="form-select" required>
                     {{#each categories}}
                     <option value="{{CategoryID}}">{{CategoryName}}</option>
@@ -36,55 +84,23 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <input type="text" name="MaterialName" class="form-control" placeholder="Material Name (e.g. Rebar D16)" required>
+                <label class="form-label small text-muted mb-1">Material Specification</label>
+                <input type="text" name="MaterialName" class="form-control" placeholder="e.g. High-Tensile Rebar D16" required>
             </div>
             <div class="col-md-2">
-                <input type="number" step="0.01" name="BasePrice" class="form-control" placeholder="Base Price ($)" required>
+                <label class="form-label small text-muted mb-1">Base Price ($)</label>
+                <input type="number" step="0.01" min="0" name="BasePrice" class="form-control" placeholder="0.00" required>
             </div>
             <div class="col-md-1">
-                <button type="submit" class="btn btn-success w-100"><i class="bi bi-plus-lg"></i> Add</button>
+                <button type="submit" class="btn btn-success w-100 fw-semibold">
+                    <i class="bi bi-plus-lg"></i> Add
+                </button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Materials list (Allow to directly adjust / delete) -->
-<table class="table table-bordered bg-white shadow-sm align-middle">
-    <thead class="table-dark">
-        <tr>
-            <th>ID</th>
-            <th>Supplier</th>
-            <th>CategoryID</th>
-            <th>Material Name</th>
-            <th>Base Price ($)</th>
-            <th>CRUD Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        {{#each materials}}
-        <tr>
-            <td>#{{MaterialID}}</td>
-            <td>{{SupplierName}} ({{CategoryName}})</td>
-            <td colspan="4">
-                <form hx-post="/materials/edit/{{MaterialID}}" hx-target="#main" class="row g-2 align-items-center">
-                    <div class="col-md-2">
-                        <input type="number" name="CategoryID" value="{{CategoryID}}" class="form-control form-control-sm" title="Category ID">
-                    </div>
-                    <div class="col-md-5">
-                        <input type="text" name="MaterialName" value="{{MaterialName}}" class="form-control form-control-sm" required>
-                    </div>
-                    <div class="col-md-3">
-                        <input type="number" step="0.01" name="BasePrice" value="{{BasePrice}}" class="form-control form-control-sm" required>
-                    </div>
-                    <div class="col-md-2 d-flex gap-1">
-                        <button type="submit" class="btn btn-sm btn-success" title="Update"><i class="bi bi-check-lg"></i></button>
-                        <button type="button" class="btn btn-sm btn-danger" hx-post="/materials/delete/{{MaterialID}}" hx-target="#main" title="Delete">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </div>
-                </form>
-            </td>
-        </tr>
-        {{/each}}
-    </tbody>
-</table>
+<!-- Dynamic Results Container (Populated by Active Search, Filters & Infinite Scroll) -->
+<div id="materials-results">
+    {{> materials/list}}
+</div>

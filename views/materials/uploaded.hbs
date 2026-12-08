@@ -1,0 +1,9 @@
+<td class="text-center" hx-get="/materials/upload/{{MaterialID}}" hx-swap="outerHTML" style="cursor: pointer;" title="Click to replace material photo">
+    {{#if Photo}}
+    <img src="{{Photo}}" alt="Material #{{MaterialID}}" width="52" height="52" class="rounded border" style="object-fit: cover;">
+    {{else}}
+    <span class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-file-earmark-arrow-up"></i>
+    </span>
+    {{/if}}
+</td>

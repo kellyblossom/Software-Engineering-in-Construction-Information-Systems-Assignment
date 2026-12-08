@@ -1,35 +1,202 @@
 const express = require('express');
 const app = express.Router();
+const {
+    toastPartial,
+    sendToastError,
+    doSQL,
+    getAuthUser,
+    renderWithToast
+} = require('./dbHelper');
 
-function renderCompanies(req, res) {
-    app.connection.query("SELECT * FROM COMPANY_MVP ORDER BY CompanyID DESC", (err, companies) => {
-        res.render('companies/index', { companies: companies || [] });
+const PAGE_SIZE = 15;
+
+function decorateCompany(c) {
+    return {
+        ...c,
+        PlanLabel: c.PlanName || 'Freemium (Default)',
+        isContractor: c.CompanyType === 'Contractor',
+        isSupplier: c.CompanyType === 'Supplier'
+    };
+}
+
+function queryCompaniesBatch(req, callback) {
+    const keywordRaw = (req.query.keyword || '').trim();
+    const keywordParam = keywordRaw ? `%${keywordRaw}%` : '%';
+    const roleFilter = (req.query.role === 'Contractor' || req.query.role === 'Supplier') ? req.query.role : '';
+    const page = Math.max(parseInt(req.query.page, 10) || 0, 0);
+    const offset = page * PAGE_SIZE;
+
+    const params = [keywordParam, keywordParam];
+    let roleSQL = '';
+    if (roleFilter) {
+        roleSQL = 'AND c.CompanyType = ?';
+        params.push(roleFilter);
+    }
+
+    const SQL = `
+        SELECT c.CompanyID, c.PlanID, c.CompanyName, c.TaxCode, c.CompanyType, c.Address,
+               c.SubscriptionStartDate, c.TrialEndDate,
+               p.PlanName
+        FROM COMPANY_MVP c
+        LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
+        WHERE c.CompanyID <> 999999999
+          AND (c.CompanyName LIKE ? OR c.TaxCode LIKE ?)
+          ${roleSQL}
+        ORDER BY c.CompanyID DESC
+        LIMIT ${PAGE_SIZE} OFFSET ${offset}`;
+
+    app.connection.execute(SQL, params, (err, rows) => {
+        if (err) return callback(err);
+        const qs = new URLSearchParams();
+        if (keywordRaw) qs.set('keyword', keywordRaw);
+        if (roleFilter) qs.set('role', roleFilter);
+        qs.set('page', String(page + 1));
+
+        callback(null, {
+            companies: (rows || []).map(decorateCompany),
+            keyword: keywordRaw,
+            roleFilter,
+            isRoleContractor: roleFilter === 'Contractor',
+            isRoleSupplier: roleFilter === 'Supplier',
+            page,
+            more: (rows || []).length === PAGE_SIZE,
+            nextPage: `/companies/list?${qs.toString()}`
+        });
     });
 }
 
+function renderCompaniesPage(req, res, toastMsg = null, toastType = 'success') {
+    const authUser = getAuthUser(req);
+    queryCompaniesBatch(req, (err, batch) => {
+        if (err) return sendToastError(res, err);
+
+        if (authUser && authUser.companyId) {
+            const profileSQL = `
+                SELECT c.*, p.PlanName, p.BillingCycle
+                FROM COMPANY_MVP c
+                LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
+                WHERE c.CompanyID = ?`;
+            app.connection.execute(profileSQL, [authUser.companyId], (pErr, pRows) => {
+                renderWithToast(res, 'companies/index', {
+                    authUser,
+                    myCompany: (!pErr && pRows && pRows[0]) ? decorateCompany(pRows[0]) : null,
+                    ...batch
+                }, toastMsg, toastType);
+            });
+        } else {
+            renderWithToast(res, 'companies/index', {
+                authUser,
+                myCompany: null,
+                ...batch
+            }, toastMsg, toastType);
+        }
+    });
+}
+
+// 1. Full Partner Companies Directory & Logged-In Profile Page (BC1, BS2, BC7, BS4)
 app.get(['/', ''], (req, res) => {
-    renderCompanies(req, res);
+    renderCompaniesPage(req, res);
 });
 
+// 2. Partial List & Infinite Scroll for Companies Directory
+app.get('/list', (req, res) => {
+    queryCompaniesBatch(req, (err, batch) => {
+        if (err) return sendToastError(res, err);
+        const template = batch.page === 0 ? 'companies/list' : 'companies/moreRows';
+        res.render(template, batch);
+    });
+});
+
+// 3. CREATE New Partner Company (Also auto-creates representative USER_MVP row)
 app.post('/add', (req, res) => {
-    let SQL = "INSERT INTO COMPANY_MVP (CompanyName, TaxCode, CompanyType, Address) VALUES (?, ?, ?, ?)";
-    let params = [req.body.CompanyName, req.body.TaxCode, req.body.CompanyType, req.body.Address];
-    app.connection.execute(SQL, params, () => {
-        renderCompanies(req, res);
+    const name = (req.body.CompanyName || '').trim();
+    const tax = (req.body.TaxCode || '').trim();
+    const type = req.body.CompanyType === 'Supplier' ? 'Supplier' : 'Contractor';
+    const address = (req.body.Address || '').trim();
+
+    if (!name || !tax) {
+        return sendToastError(res, 'Company Name and Tax Code are required.');
+    }
+
+    const SQL = "INSERT INTO COMPANY_MVP (CompanyName, TaxCode, CompanyType, Address) VALUES (?, ?, ?, ?)";
+    doSQL(app.connection, SQL, [name, tax, type, address], res, (result) => {
+        const newId = result.insertId;
+        const autoEmail = `company${newId}@buildsync.local`;
+        app.connection.execute(
+            "INSERT IGNORE INTO USER_MVP (CompanyID, Email, Role, Password) VALUES (?, ?, 'Admin', '123456')",
+            [newId, autoEmail],
+            () => {
+                renderWithToast(res, 'companies/row', decorateCompany({
+                    CompanyID: newId,
+                    CompanyName: name,
+                    TaxCode: tax,
+                    CompanyType: type,
+                    Address: address,
+                    PlanName: null
+                }), `Registered ${type} "${name}" (#${newId})! Login email: ${autoEmail}`);
+            }
+        );
     });
 });
 
-app.post('/edit/:id', (req, res) => {
-    let SQL = "UPDATE COMPANY_MVP SET CompanyName=?, TaxCode=?, Address=? WHERE CompanyID=?";
-    app.connection.execute(SQL, [req.body.CompanyName, req.body.TaxCode, req.body.Address, req.params.id], () => {
-        renderCompanies(req, res);
+// 4a. GET Inline Edit Form for a Company Row
+app.get('/edit/:id', (req, res) => {
+    const SQL = "SELECT CompanyID, CompanyName, TaxCode, CompanyType, Address FROM COMPANY_MVP WHERE CompanyID = ?";
+    doSQL(app.connection, SQL, [req.params.id], res, (rows) => {
+        if (!rows || rows.length === 0) return sendToastError(res, 'Company not found.');
+        res.render('companies/edit', decorateCompany(rows[0]));
     });
 });
 
-app.post('/delete/:id', (req, res) => {
-    app.connection.execute("DELETE FROM COMPANY_MVP WHERE CompanyID=?", [req.params.id], () => {
-        renderCompanies(req, res);
+// 4b. PUT / POST Update Company Profile & Settings
+function handleUpdateCompany(req, res) {
+    const id = req.params.id;
+    const showRow = (toastMsg = null) => {
+        const SQL = `
+            SELECT c.*, p.PlanName
+            FROM COMPANY_MVP c
+            LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
+            WHERE c.CompanyID = ?`;
+        doSQL(app.connection, SQL, [id], res, (rows) => {
+            if (!rows || rows.length === 0) return sendToastError(res, 'Company not found.');
+            renderWithToast(res, 'companies/row', decorateCompany(rows[0]), toastMsg);
+        });
+    };
+
+    if (req.body.action === 'cancel') {
+        return showRow(null);
+    }
+
+    const name = (req.body.CompanyName || '').trim();
+    const tax = (req.body.TaxCode || '').trim();
+    const addr = (req.body.Address || '').trim();
+    if (!name || !tax) {
+        return sendToastError(res, 'Company Name and Tax Code cannot be empty.');
+    }
+
+    const SQL = "UPDATE COMPANY_MVP SET CompanyName = ?, TaxCode = ?, Address = ? WHERE CompanyID = ?";
+    doSQL(app.connection, SQL, [name, tax, addr, id], res, () => {
+        if (req.body.fromProfileCard === '1') {
+            return renderCompaniesPage(req, res, `Updated organization profile for "${name}"!`);
+        }
+        showRow(`Updated profile for "${name}" (#${id})!`);
     });
-});
+}
+
+app.put('/:id', handleUpdateCompany);
+app.post('/edit/:id', handleUpdateCompany);
+
+// 5. DELETE Company (Protected by FK error handler toast)
+function handleDeleteCompany(req, res) {
+    const id = req.params.id;
+    app.connection.execute("DELETE FROM USER_MVP WHERE CompanyID = ? AND UserID NOT IN (SELECT CreatedBy_UserID FROM ORDER_MVP)", [id], () => {
+        doSQL(app.connection, "DELETE FROM COMPANY_MVP WHERE CompanyID = ?", [id], res, () => {
+            res.send(toastPartial(`Deleted Company #${id}.`, 'warning'));
+        });
+    });
+}
+
+app.delete('/:id', handleDeleteCompany);
+app.post('/delete/:id', handleDeleteCompany);
 
 module.exports = app;

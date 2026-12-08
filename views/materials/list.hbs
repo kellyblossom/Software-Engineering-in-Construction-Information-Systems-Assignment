@@ -1,0 +1,32 @@
+<div class="table-responsive">
+    <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th style="width: 110px;">ID</th>
+                <th style="width: 95px;" class="text-center">Photo</th>
+                <th>Material Name</th>
+                <th>Category</th>
+                <th>Supplier</th>
+                <th style="width: 130px;">Base Price</th>
+                <th style="width: 210px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="materials-tbody">
+            {{#each materials}}
+                {{> materials/row}}
+            {{/each}}
+            {{#if more}}
+            <tr hx-get="{{nextPage}}" hx-trigger="revealed" hx-swap="outerHTML">
+                <td colspan="7" class="text-center text-muted py-3">
+                    <span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading more construction materials...
+                </td>
+            </tr>
+            {{/if}}
+            {{#unless materials}}
+            <tr>
+                <td colspan="7" class="text-center text-muted py-4">No construction materials found matching your search/filter criteria.</td>
+            </tr>
+            {{/unless}}
+        </tbody>
+    </table>
+</div>
