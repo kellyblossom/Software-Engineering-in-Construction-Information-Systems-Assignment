@@ -12,13 +12,49 @@
 </div>
 
 <!-- Keyword Filter -->
-<form hx-get="/announcements" hx-target="#main" class="input-group mb-4 shadow-sm">
+<form hx-get="/announcements" hx-target="#main" class="input-group mb-3 shadow-sm">
     {{#unless filterAll}}
     <input type="hidden" name="type" value="{{activeType}}">
     {{/unless}}
     <input type="search" name="keyword" value="{{keyword}}" class="form-control" placeholder="Search tender notices, material news, or announcements...">
     <button type="submit" class="btn btn-dark"><i class="bi bi-search me-1"></i>Search</button>
 </form>
+
+<!-- Publish New Construction Tender / Industry News Bulletin -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-dark text-white fw-bold py-2">
+        <i class="bi bi-plus-circle me-1"></i>Publish New Tender Invitation or Industry Announcement
+    </div>
+    <div class="card-body">
+        <form hx-post="/announcements/add" hx-target="#announcements-tbody" hx-swap="afterbegin"
+              hx-on::after-request="if(event.detail.successful) this.reset()"
+              class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Bulletin Type</label>
+                <select name="ArticleType" class="form-select" required>
+                    <option value="Tender">Tender</option>
+                    <option value="News" selected>News</option>
+                    <option value="System">System</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">Headline / Tender Title</label>
+                <input type="text" name="Title" class="form-control" placeholder="e.g. Taichung Port Concrete Supply Tender" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Summary Details</label>
+                <input type="text" name="Content" class="form-control" placeholder="Scope, deadline, or specification notes..." required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Publish Date</label>
+                <input type="date" name="PublishDate" value="{{today}}" class="form-control" required>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-success w-100 fw-semibold">Post</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <div class="table-responsive">
     <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
