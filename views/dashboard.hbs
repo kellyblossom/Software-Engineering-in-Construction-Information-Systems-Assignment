@@ -71,6 +71,86 @@
     </div>
 </div>
 
+{{#if flashDeals}}
+<!-- F: Daily Discover / Flash Deals Strip -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center py-2">
+        <span class="fw-bold"><i class="bi bi-lightning-charge-fill me-1"></i>Daily Discover &amp; Flash Deals (Sitemap F)</span>
+        <a href="/materials" hx-get="/materials" hx-target="#main" hx-push-url="true" class="small fw-bold text-dark text-decoration-none">View Full Catalog &rarr;</a>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {{#each flashDeals}}
+            <div class="col-sm-6 col-lg-3">
+                <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between bg-light">
+                    <div>
+                        <span class="badge bg-white text-dark border mb-1">{{CategoryName}}</span>
+                        <div class="fw-bold small mb-1">{{MaterialName}}</div>
+                        <div class="text-muted small mb-2">{{SupplierName}}</div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <span class="fw-bold text-danger">${{BasePrice}}</span>
+                        <button type="button" class="btn btn-sm btn-outline-dark" hx-post="/materials/{{MaterialID}}/quick-add-rfq">
+                            <i class="bi bi-cart-plus"></i> +RFQ
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {{/each}}
+        </div>
+    </div>
+</div>
+{{/if}}
+
+{{#if announcements}}
+<!-- C1-C3: Sponsored Supplier Campaigns & Industry News / Tenders -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
+                <span class="fw-bold"><i class="bi bi-megaphone-fill text-danger me-1"></i>Latest Tenders, News &amp; System Updates (C2 &amp; C3)</span>
+                <a href="/announcements" hx-get="/announcements" hx-target="#main" hx-push-url="true" class="small text-decoration-none">All Bulletins &rarr;</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                {{#each announcements}}
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                    <div class="small">
+                        {{#if isTender}}<span class="badge bg-danger me-1">Tender</span>{{else}}{{#if isSystem}}<span class="badge bg-info text-dark me-1">System</span>{{else}}<span class="badge bg-primary me-1">News</span>{{/if}}{{/if}}
+                        <span class="fw-semibold">{{Title}}</span>
+                    </div>
+                    <span class="small text-muted flex-shrink-0">{{PublishDate}}</span>
+                </li>
+                {{/each}}
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
+                <span class="fw-bold"><i class="bi bi-badge-ad-fill text-primary me-1"></i>Sponsored Supplier Offers (C1)</span>
+                <a href="/banners" hx-get="/banners" hx-target="#main" hx-push-url="true" class="small text-decoration-none">Manage Ads &rarr;</a>
+            </div>
+            <div class="card-body d-flex flex-column gap-2">
+                {{#each banners}}
+                <div class="p-2 border rounded bg-light d-flex align-items-center gap-2">
+                    <img src="{{ImageURL}}" alt="{{AdTitle}}" width="56" height="40" class="rounded" style="object-fit: cover;">
+                    <div class="small">
+                        <div class="fw-bold">{{AdTitle}}</div>
+                        <a href="/materials?supplierID={{SupplierID}}" hx-get="/materials?supplierID={{SupplierID}}" hx-target="#main" hx-push-url="true" class="text-decoration-none">
+                            {{SupplierName}} &bull; Valid thru {{EndDate}}
+                        </a>
+                    </div>
+                </div>
+                {{/each}}
+                {{#unless banners}}
+                <div class="small text-muted">No active supplier campaigns today.</div>
+                {{/unless}}
+            </div>
+        </div>
+    </div>
+</div>
+{{/if}}
+
 <!-- D2: Live Order, Quotation & Delivery Tracking -->
 <div class="card shadow-sm border-0">
     <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
