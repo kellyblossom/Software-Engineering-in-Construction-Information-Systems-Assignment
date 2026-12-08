@@ -176,6 +176,49 @@ app.get('/list', (req, res) => {
     });
 });
 
+// 2b. Export Construction Materials Price Book CSV (GET /materials/export.csv)
+app.get('/export.csv', (req, res) => {
+    const keywordRaw = (req.query.keyword || '').trim();
+    const keywordParam = keywordRaw ? `%${keywordRaw}%` : '%';
+    const categoryID = (req.query.categoryID || '').trim();
+    const supplierID = (req.query.supplierID || '').trim();
+
+    const params = [keywordParam];
+    let catFilter = '';
+    let supFilter = '';
+    if (categoryID) {
+        catFilter = 'AND m.CategoryID = ?';
+        params.push(categoryID);
+    }
+    if (supplierID) {
+        supFilter = 'AND m.SupplierID = ?';
+        params.push(supplierID);
+    }
+
+    const csvSQL = `
+        SELECT m.MaterialID, m.MaterialName, ROUND(m.BasePrice, 2) AS BasePrice,
+               COALESCE(c.CategoryName, 'Uncategorized') AS CategoryName,
+               COALESCE(s.CompanyName, 'Unknown Supplier') AS SupplierName
+        FROM MATERIAL_MVP m
+        LEFT JOIN CATEGORY_PHASE2 c ON m.CategoryID = c.CategoryID
+        LEFT JOIN COMPANY_MVP s ON m.SupplierID = s.CompanyID
+        WHERE m.MaterialName LIKE ? ${catFilter} ${supFilter}
+        ORDER BY m.MaterialID ASC
+        LIMIT 500`;
+
+    app.connection.execute(csvSQL, params, (err, rows) => {
+        if (err) return res.status(500).send('Failed to export materials CSV.');
+        const esc = (v) => `"${String(v !== null && v !== undefined ? v : '').replace(/"/g, '""')}"`;
+        const lines = ['MaterialID,MaterialName,CategoryName,SupplierName,BasePrice'];
+        (rows || []).forEach((r) => {
+            lines.push([r.MaterialID, r.MaterialName, r.CategoryName, r.SupplierName, r.BasePrice].map(esc).join(','));
+        });
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', 'attachment; filename="buildsync-materials-pricebook.csv"');
+        res.send(lines.join('\r\n'));
+    });
+});
+
 // 3. CREATE Material (Story a - Supplier posts new product + BasePrice)
 app.post('/add', (req, res) => {
     const authUser = getAuthUser(req);
