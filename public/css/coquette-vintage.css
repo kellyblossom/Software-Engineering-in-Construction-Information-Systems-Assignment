@@ -1,48 +1,48 @@
 /* ============================================================================
-   Build-Sync — Matte Pastel Deep Green × Vintage Coquette Theme
+   Build-Sync — Soft Pastel Mint Green × Vintage Coquette Theme
    ============================================================================ */
 
 :root {
-    --bs-primary: #3f5e4d;
-    --bs-primary-rgb: 63, 94, 77;
-    --bs-secondary: #7e9486;
-    --bs-secondary-rgb: 126, 148, 134;
-    --bs-success: #557a64;
-    --bs-success-rgb: 85, 122, 100;
-    --bs-info: #8aa79a;
-    --bs-info-rgb: 138, 167, 154;
-    --bs-warning: #d8a7b1;
-    --bs-warning-rgb: 216, 167, 177;
-    --bs-danger: #b56b76;
-    --bs-danger-rgb: 181, 107, 118;
-    --bs-dark: #2f463a;
-    --bs-dark-rgb: 47, 70, 58;
-    --bs-light: #faf6f0;
-    --bs-light-rgb: 250, 246, 240;
+    --bs-primary: #3f9182;
+    --bs-primary-rgb: 63, 145, 130;
+    --bs-secondary: #7aa89f;
+    --bs-secondary-rgb: 122, 168, 159;
+    --bs-success: #4ea08e;
+    --bs-success-rgb: 78, 160, 142;
+    --bs-info: #6db8aa;
+    --bs-info-rgb: 109, 184, 170;
+    --bs-warning: #e8b8c4;
+    --bs-warning-rgb: 232, 184, 196;
+    --bs-danger: #c27684;
+    --bs-danger-rgb: 194, 118, 132;
+    --bs-dark: #2c685d;
+    --bs-dark-rgb: 44, 104, 93;
+    --bs-light: #f4fbf9;
+    --bs-light-rgb: 244, 251, 249;
 
-    --coq-green-deep: #2f463a;
-    --coq-green-matte: #3f5e4d;
-    --coq-green-sage: #6d8b78;
-    --coq-green-mist: #e7efe9;
-    --coq-cream: #faf6f0;
-    --coq-ivory: #fffdf9;
-    --coq-blush: #f4e2e6;
-    --coq-rose: #d8a7b1;
-    --coq-rose-deep: #a76e7a;
-    --coq-champagne: #efe5d5;
-    --coq-ink: #324038;
-    --coq-muted: #6e7b73;
-    --coq-border: #e3d8cd;
+    --mint-deep: #2c685d;
+    --mint-primary: #3f9182;
+    --mint-mid: #69b8a9;
+    --mint-pastel: #bce8de;
+    --mint-mist: #e6f7f3;
+    --mint-canvas: #f5fbf9;
+    --mint-ivory: #ffffff;
+    --coq-blush: #f7e1e7;
+    --coq-rose: #e5b3c0;
+    --coq-rose-deep: #b57484;
+    --mint-ink: #274741;
+    --mint-muted: #5d7a74;
+    --mint-border: #d2e9e3;
 }
 
 body.bg-light,
 body {
-    background-color: var(--coq-cream) !important;
+    background-color: var(--mint-canvas) !important;
     background-image:
-        radial-gradient(circle at 12% 10%, rgba(216, 167, 177, 0.14) 0%, transparent 38%),
-        radial-gradient(circle at 88% 18%, rgba(109, 139, 120, 0.12) 0%, transparent 40%),
-        radial-gradient(circle at 50% 95%, rgba(239, 229, 213, 0.45) 0%, transparent 45%);
-    color: var(--coq-ink);
+        radial-gradient(circle at 10% 8%, rgba(188, 232, 222, 0.42) 0%, transparent 40%),
+        radial-gradient(circle at 90% 15%, rgba(247, 225, 231, 0.38) 0%, transparent 40%),
+        radial-gradient(circle at 50% 96%, rgba(217, 244, 237, 0.45) 0%, transparent 45%);
+    color: var(--mint-ink);
     font-family: "Quicksand", "Segoe UI", system-ui, -apple-system, sans-serif;
     letter-spacing: 0.01em;
 }
@@ -57,19 +57,19 @@ h1, h2, h3, h4, h5, .navbar-brand, .display-6 {
     font-weight: 700;
 }
 
-/* Header & Navigation — Matte Deep Sage Green with Delicate Blush Accents */
+/* Header & Navigation — Fresh Matte Mint Green with Coquette Blush Accents */
 .marketplace-header {
-    background: linear-gradient(135deg, #355042 0%, #3f5e4d 55%, #4d6f5c 100%) !important;
-    border-bottom: 3px double rgba(244, 226, 230, 0.45);
+    background: linear-gradient(135deg, #2f7568 0%, #3f9182 55%, #59ab9c 100%) !important;
+    border-bottom: 3px double rgba(247, 225, 231, 0.65);
 }
 
 .marketplace-utility {
-    background: var(--coq-green-deep) !important;
-    border-bottom: 1px dashed rgba(244, 226, 230, 0.25);
+    background: var(--mint-deep) !important;
+    border-bottom: 1px dashed rgba(217, 244, 237, 0.35);
 }
 
 .marketplace-utility a {
-    color: #efe9e0 !important;
+    color: #eefaf7 !important;
     transition: color 0.2s ease;
 }
 
@@ -78,51 +78,58 @@ h1, h2, h3, h4, h5, .navbar-brand, .display-6 {
 }
 
 .marketplace-header nav a {
-    color: #f6efe7 !important;
-    padding: 0.15rem 0.25rem;
+    color: #f4fcf9 !important;
+    padding: 0.16rem 0.28rem;
     font-size: 0.84rem;
     border-radius: 999px;
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .marketplace-header nav a:hover {
-    background-color: rgba(244, 226, 230, 0.18);
+    background-color: rgba(247, 225, 231, 0.25);
     color: #fff !important;
 }
 
-/* Search Bar — Creamy Ivory with Coquette Blush Button */
+/* Search Bar — Pure Ivory with Coquette Blush Button */
 .marketplace-search .form-control {
-    background-color: var(--coq-ivory);
-    color: var(--coq-ink);
+    background-color: #ffffff;
+    color: var(--mint-ink);
     border-radius: 999px 0 0 999px !important;
-    padding-left: 1.1rem;
+    padding-left: 1.15rem;
 }
 
 .marketplace-search .btn {
     border-color: var(--coq-rose) !important;
     background: var(--coq-rose) !important;
-    color: var(--coq-green-deep) !important;
+    color: var(--mint-deep) !important;
     border-radius: 0 999px 999px 0 !important;
 }
 
 .marketplace-search .btn:hover {
-    background: #cca0aa !important;
+    background: #daa3b2 !important;
 }
 
-/* Hero & Promo Cards — Soft Vintage Botanical Matte Palette */
+/* Hero & Promo Cards — Generous Auto-Height (ZERO Clipping!) + Mint Coquette Palette */
 .marketplace-featured-row {
-    height: 286px !important;
+    height: auto !important;
+    align-items: stretch;
+}
+
+.marketplace-featured-row > [class*="col-"] {
+    height: auto !important;
 }
 
 .marketplace-hero {
-    background: linear-gradient(118deg, #344e40 0%, #486957 58%, #779482 100%) !important;
-    border-radius: 20px !important;
-    border: 1px solid rgba(244, 226, 230, 0.35);
-    box-shadow: 0 12px 28px rgba(47, 70, 58, 0.14);
+    min-height: 300px !important;
+    height: 100% !important;
+    background: linear-gradient(120deg, #2d7366 0%, #489e8e 56%, #88d2c3 100%) !important;
+    border-radius: 22px !important;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow: 0 12px 28px rgba(47, 117, 104, 0.14);
 }
 
 .marketplace-hero::after {
-    background: linear-gradient(90deg, rgba(47, 70, 58, 0.94) 0%, rgba(63, 94, 77, 0.78) 52%, rgba(63, 94, 77, 0.14) 100%) !important;
+    background: linear-gradient(90deg, rgba(42, 106, 94, 0.92) 0%, rgba(63, 145, 130, 0.74) 54%, rgba(136, 210, 195, 0.12) 100%) !important;
 }
 
 .marketplace-hero .hero-accent {
@@ -131,117 +138,118 @@ h1, h2, h3, h4, h5, .navbar-brand, .display-6 {
 }
 
 .marketplace-promo {
-    background: linear-gradient(125deg, #9d6b76 0%, #c89aa4 100%) !important;
-    border-radius: 18px !important;
-    border: 1px solid rgba(255, 253, 249, 0.35);
-    box-shadow: 0 8px 20px rgba(157, 107, 118, 0.14);
+    min-height: 144px !important;
+    background: linear-gradient(125deg, #b57a88 0%, #dfadb9 100%) !important;
+    border-radius: 20px !important;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow: 0 8px 20px rgba(181, 122, 136, 0.15);
 }
 
 .marketplace-promo::after {
-    background: linear-gradient(90deg, rgba(145, 96, 108, 0.93) 0%, rgba(182, 130, 141, 0.78) 62%, rgba(200, 154, 164, 0.18) 100%) !important;
+    background: linear-gradient(90deg, rgba(168, 108, 123, 0.92) 0%, rgba(205, 149, 163, 0.76) 62%, rgba(223, 173, 185, 0.16) 100%) !important;
 }
 
 .marketplace-promo-alt {
-    background: linear-gradient(125deg, #4b6b59 0%, #7d9b89 100%) !important;
-    box-shadow: 0 8px 20px rgba(63, 94, 77, 0.14);
+    background: linear-gradient(125deg, #3c8c7d 0%, #7cc9ba 100%) !important;
+    box-shadow: 0 8px 20px rgba(60, 140, 125, 0.15);
 }
 
 .marketplace-promo-alt::after {
-    background: linear-gradient(90deg, rgba(59, 87, 72, 0.93) 0%, rgba(92, 124, 105, 0.78) 62%, rgba(125, 155, 137, 0.18) 100%) !important;
+    background: linear-gradient(90deg, rgba(49, 121, 108, 0.92) 0%, rgba(84, 164, 149, 0.76) 62%, rgba(124, 201, 186, 0.16) 100%) !important;
 }
 
-/* Quick Links Ribbon Bar — Lace-inspired Vintage Card */
+/* Quick Links Ribbon Bar — Airy Mint-Lace Card */
 section[aria-label="Quick links"] {
-    background: var(--coq-ivory) !important;
-    border: 1px solid var(--coq-border) !important;
+    background: var(--mint-ivory) !important;
+    border: 1px solid var(--mint-border) !important;
     border-radius: 20px !important;
-    box-shadow: 0 8px 24px rgba(63, 94, 77, 0.06) !important;
+    box-shadow: 0 8px 24px rgba(63, 145, 130, 0.07) !important;
 }
 
 .marketplace-shortcut .shortcut-icon {
-    border: 1.5px dashed #cfaab3 !important;
+    border: 1.5px dashed #d8a9b6 !important;
     border-radius: 50% !important;
-    color: var(--coq-green-matte) !important;
-    background: linear-gradient(145deg, #fffdf9, #f7ebee) !important;
+    color: var(--mint-primary) !important;
+    background: linear-gradient(145deg, #ffffff, #e9f8f4) !important;
 }
 
 .marketplace-shortcut:hover .shortcut-icon {
-    background: var(--coq-green-matte) !important;
-    color: #fffdf9 !important;
+    background: var(--mint-primary) !important;
+    color: #ffffff !important;
     border-style: solid !important;
     border-color: var(--coq-rose) !important;
     transform: translateY(-3px);
 }
 
-/* Cards, Alerts & Vintage Panels */
+/* Cards, Alerts & Panels */
 .card {
-    background-color: var(--coq-ivory);
-    border: 1px solid var(--coq-border) !important;
-    border-radius: 16px !important;
-    box-shadow: 0 6px 20px rgba(63, 94, 77, 0.06) !important;
+    background-color: var(--mint-ivory);
+    border: 1px solid var(--mint-border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 6px 20px rgba(63, 145, 130, 0.06) !important;
     overflow: hidden;
 }
 
 .card-header {
-    border-bottom: 1px dashed rgba(227, 216, 205, 0.85) !important;
+    border-bottom: 1px dashed rgba(210, 233, 227, 0.9) !important;
 }
 
 .bg-white {
-    background-color: var(--coq-ivory) !important;
+    background-color: #ffffff !important;
 }
 
 .bg-light {
-    background-color: #f6f0e8 !important;
+    background-color: #eef9f6 !important;
 }
 
-/* Soft Matte Pastel Semantic Color Remaps (Zero Harsh Neon!) */
+/* Soft Pastel Mint & Coquette Semantic Remaps */
 .bg-primary {
-    background-color: var(--coq-green-matte) !important;
+    background-color: var(--mint-primary) !important;
 }
 
 .bg-dark {
-    background-color: var(--coq-green-deep) !important;
+    background-color: var(--mint-deep) !important;
 }
 
 .bg-info {
-    background-color: #7c9b8c !important;
+    background-color: #6ab8a9 !important;
 }
 
 .bg-warning {
     background-color: var(--coq-blush) !important;
-    color: var(--coq-green-deep) !important;
+    color: var(--mint-deep) !important;
 }
 
 .bg-success {
-    background-color: #5b826b !important;
+    background-color: #4aa08d !important;
 }
 
 .bg-secondary {
-    background-color: #8f9e95 !important;
+    background-color: #82aba3 !important;
 }
 
 .bg-danger {
-    background-color: #b56b76 !important;
+    background-color: #c27684 !important;
 }
 
 .text-primary {
-    color: var(--coq-green-matte) !important;
+    color: var(--mint-primary) !important;
 }
 
 .text-warning {
-    color: #c98f9c !important;
+    color: #d48e9f !important;
 }
 
 .text-success {
-    color: #486e58 !important;
+    color: #368272 !important;
 }
 
 .text-danger {
-    color: #a75d68 !important;
+    color: #b26170 !important;
 }
 
 .text-muted {
-    color: var(--coq-muted) !important;
+    color: var(--mint-muted) !important;
 }
 
 .border-warning {
@@ -249,14 +257,14 @@ section[aria-label="Quick links"] {
 }
 
 .border-primary {
-    border-color: var(--coq-green-matte) !important;
+    border-color: var(--mint-primary) !important;
 }
 
 .border-success {
-    border-color: #6d927c !important;
+    border-color: #6ab8a9 !important;
 }
 
-/* Soft Coquette Buttons */
+/* Soft Coquette Pill Buttons */
 .btn {
     border-radius: 999px !important;
     font-weight: 600;
@@ -278,78 +286,78 @@ section[aria-label="Quick links"] {
 }
 
 .btn-primary {
-    background-color: var(--coq-green-matte) !important;
-    border-color: var(--coq-green-matte) !important;
-    color: #fffdf9 !important;
+    background-color: var(--mint-primary) !important;
+    border-color: var(--mint-primary) !important;
+    color: #ffffff !important;
 }
 
 .btn-primary:hover {
-    background-color: var(--coq-green-deep) !important;
-    border-color: var(--coq-green-deep) !important;
+    background-color: var(--mint-deep) !important;
+    border-color: var(--mint-deep) !important;
 }
 
 .btn-outline-primary {
-    color: var(--coq-green-matte) !important;
-    border-color: var(--coq-green-matte) !important;
+    color: var(--mint-primary) !important;
+    border-color: var(--mint-primary) !important;
 }
 
 .btn-outline-primary:hover {
-    background-color: var(--coq-green-matte) !important;
-    color: #fffdf9 !important;
+    background-color: var(--mint-primary) !important;
+    color: #ffffff !important;
 }
 
 .btn-warning {
     background-color: var(--coq-rose) !important;
     border-color: var(--coq-rose) !important;
-    color: var(--coq-green-deep) !important;
+    color: var(--mint-deep) !important;
 }
 
 .btn-warning:hover {
-    background-color: #c7939f !important;
-    border-color: #c7939f !important;
-    color: #24372d !important;
+    background-color: #d89fae !important;
+    border-color: #d89fae !important;
+    color: #204f46 !important;
 }
 
 .btn-info {
-    background-color: #7c9b8c !important;
-    border-color: #7c9b8c !important;
-    color: #fffdf9 !important;
+    background-color: #6ab8a9 !important;
+    border-color: #6ab8a9 !important;
+    color: #ffffff !important;
 }
 
 .btn-info:hover {
-    background-color: #688778 !important;
-    border-color: #688778 !important;
+    background-color: #54a394 !important;
+    border-color: #54a394 !important;
 }
 
 .btn-success {
-    background-color: #547964 !important;
-    border-color: #547964 !important;
-    color: #fffdf9 !important;
+    background-color: #4aa08d !important;
+    border-color: #4aa08d !important;
+    color: #ffffff !important;
 }
 
 .btn-success:hover {
-    background-color: #426350 !important;
-    border-color: #426350 !important;
+    background-color: #398675 !important;
+    border-color: #398675 !important;
 }
 
 .btn-dark {
-    background-color: var(--coq-green-deep) !important;
-    border-color: var(--coq-green-deep) !important;
+    background-color: var(--mint-deep) !important;
+    border-color: var(--mint-deep) !important;
 }
 
 .btn-danger {
-    background-color: #b56b76 !important;
-    border-color: #b56b76 !important;
+    background-color: #c27684 !important;
+    border-color: #c27684 !important;
 }
 
 .btn-outline-danger {
-    color: #a75d68 !important;
-    border-color: #cda0a7 !important;
+    color: #b26170 !important;
+    border-color: #daa4af !important;
 }
 
 .btn-outline-danger:hover {
-    background-color: #b56b76 !important;
-    color: #fffdf9 !important;
+    background-color: #c27684 !important;
+    color: #ffffff !important;
 }
 
 /* Badges — Satin Ribbon Pill Style */
@@ -359,79 +367,79 @@ section[aria-label="Quick links"] {
     letter-spacing: 0.02em;
 }
 
-/* Tables — Vintage Cream Ledger Look */
+/* Tables — Crisp Mint-Ivory Ledger */
 .table {
-    --bs-table-bg: var(--coq-ivory);
-    --bs-table-hover-bg: #f6eeea;
-    border-color: var(--coq-border);
+    --bs-table-bg: #ffffff;
+    --bs-table-hover-bg: #eef9f6;
+    border-color: var(--mint-border);
 }
 
 .table-dark {
-    --bs-table-bg: var(--coq-green-matte) !important;
-    --bs-table-border-color: #527360 !important;
-    --bs-table-color: #faf6f0 !important;
+    --bs-table-bg: var(--mint-primary) !important;
+    --bs-table-border-color: #58a99a !important;
+    --bs-table-color: #ffffff !important;
 }
 
 .table-light {
-    --bs-table-bg: #f3ece4 !important;
-    --bs-table-color: var(--coq-ink) !important;
+    --bs-table-bg: #edf8f5 !important;
+    --bs-table-color: var(--mint-ink) !important;
 }
 
 .table-secondary {
-    --bs-table-bg: #e9e2d9 !important;
-    --bs-table-color: var(--coq-green-deep) !important;
+    --bs-table-bg: #e0f2ed !important;
+    --bs-table-color: var(--mint-deep) !important;
 }
 
 .table-success {
-    --bs-table-bg: #e7f0ea !important;
+    --bs-table-bg: #e1f5ef !important;
 }
 
 .table-warning {
-    --bs-table-bg: #f9eef0 !important;
+    --bs-table-bg: #fcf0f3 !important;
 }
 
-/* Inputs & Selects — Soft Vintage Rounded Controls */
+/* Inputs & Selects */
 .form-control,
 .form-select {
-    background-color: #fffdf9;
-    border: 1px solid #d9cdc2;
+    background-color: #ffffff;
+    border: 1px solid #c6e2da;
     border-radius: 12px;
-    color: var(--coq-ink);
+    color: var(--mint-ink);
 }
 
 .form-control:focus,
 .form-select:focus {
-    border-color: var(--coq-rose);
-    box-shadow: 0 0 0 0.22rem rgba(216, 167, 177, 0.28);
+    border-color: var(--mint-mid);
+    box-shadow: 0 0 0 0.22rem rgba(105, 184, 169, 0.28);
 }
 
 /* Alerts & Toasts */
 .alert-success {
-    background-color: #e7f0ea;
-    color: #2f4b3c;
-    border: 1px solid #bfd4c6;
+    background-color: #e4f6f1;
+    color: #255a50;
+    border: 1px solid #b5e1d6;
 }
 
 .alert-warning {
-    background-color: #faedf0;
-    color: #6b3f49;
-    border: 1px solid #e4c1c9;
+    background-color: #fbeff2;
+    color: #78424f;
+    border: 1px solid #ecc6cf;
 }
 
 .alert-primary {
-    background-color: #ebf1ed;
-    color: #2f463a;
-    border: 1px solid #c5d6cb;
+    background-color: #e8f7f3;
+    color: #2c685d;
+    border: 1px solid #bce4da;
 }
 
 .alert-secondary {
-    background-color: #f4eee6;
-    color: #4b554f;
-    border: 1px solid #dfd4c7;
+    background-color: #f1f8f6;
+    color: #46635d;
+    border: 1px solid #d4e8e2;
 }
 
-/* Vintage Coquette Footer */
+/* Footer */
 footer.border-top {
-    border-top: 2px double var(--coq-border) !important;
-    color: var(--coq-muted) !important;
+    border-top: 2px double var(--mint-border) !important;
+    color: var(--mint-muted) !important;
 }
