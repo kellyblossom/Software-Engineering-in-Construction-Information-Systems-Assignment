@@ -3,11 +3,17 @@
         <h3 class="mb-1"><i class="bi bi-stars text-warning me-2"></i>Pricing &amp; SaaS Subscription Plans (Phase 2 — Sitemap P1–P3, BC8, BS6)</h3>
         <p class="text-muted small mb-0">Upgrade your Contractor or Supplier organization tier to unlock unlimited projects, RFQ bidding, and supplier network capacity.</p>
     </div>
-    {{#if authUser}}
-    <span class="badge bg-dark px-3 py-2">
-        <i class="bi bi-building me-1"></i>Managing Billing for: {{authUser.companyName}}
-    </span>
-    {{/if}}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="badge bg-success px-3 py-2">{{totalSubscribers}} Subscribed Orgs &bull; ${{projectedBilling}} Billing Volume</span>
+        <a class="btn btn-outline-success btn-sm" href="/plans/export.csv">
+            <i class="bi bi-filetype-csv me-1"></i>Export Plans CSV
+        </a>
+        {{#if authUser}}
+        <span class="badge bg-dark px-3 py-2">
+            <i class="bi bi-building me-1"></i>Managing Billing for: {{authUser.companyName}}
+        </span>
+        {{/if}}
+    </div>
 </div>
 
 <!-- Subscription Tier Cards (P1 Freemium, P2 Pro Tier, P3 Enterprise) -->

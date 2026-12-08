@@ -44,9 +44,17 @@ function renderPlansPage(req, res, toastMsg = null, toastType = 'success') {
                 isCurrentAuth: Boolean(authUser && authUser.companyId === c.CompanyID)
             }));
 
+            const totalSubscribers = decoratedPlans.reduce((sum, p) => sum + Number(p.SubscriberCount || 0), 0);
+            const projectedBilling = decoratedPlans.reduce(
+                (sum, p) => sum + (Number(p.SubscriberCount || 0) * (parseFloat(p.FeeAmount) || 0)),
+                0
+            ).toFixed(2);
+
             renderWithToast(res, 'plans/index', {
                 authUser,
                 currentCompany,
+                totalSubscribers,
+                projectedBilling,
                 plans: decoratedPlans,
                 companies: companiesList
             }, toastMsg, toastType);
@@ -57,6 +65,26 @@ function renderPlansPage(req, res, toastMsg = null, toastType = 'success') {
 // 1. READ Pricing & Subscription Plans (Sitemap P, P1..P3, BC8, BS6)
 app.get(['/', ''], (req, res) => {
     renderPlansPage(req, res);
+});
+
+// 1b. Export SaaS Subscription Billing Summary CSV (GET /plans/export.csv)
+app.get('/export.csv', (req, res) => {
+    const csvSQL = `
+        SELECT p.PlanID, p.PlanName, p.BillingCycle, ROUND(p.FeeAmount, 2) AS FeeAmount,
+               (SELECT COUNT(*) FROM COMPANY_MVP c WHERE c.PlanID = p.PlanID) AS ActiveSubscribers
+        FROM SUBSCRIPTION_PLAN_PHASE2 p
+        ORDER BY p.PlanID ASC`;
+    app.connection.query(csvSQL, (err, rows) => {
+        if (err) return res.status(500).send('Failed to export subscription plans CSV.');
+        const esc = (v) => `"${String(v !== null && v !== undefined ? v : '').replace(/"/g, '""')}"`;
+        const lines = ['PlanID,PlanName,BillingCycle,FeeAmount,ActiveSubscribers'];
+        (rows || []).forEach((r) => {
+            lines.push([r.PlanID, r.PlanName, r.BillingCycle, r.FeeAmount, r.ActiveSubscribers].map(esc).join(','));
+        });
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', 'attachment; filename="buildsync-subscription-plans.csv"');
+        res.send(lines.join('\r\n'));
+    });
 });
 
 // 2. SUBSCRIBE / UPGRADE Company Plan (Updates COMPANY_MVP.PlanID & Dates)
