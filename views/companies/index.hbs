@@ -114,9 +114,9 @@
     </div>
 </div>
 
-<!-- Active Search & Role Filter for Partner Companies -->
+<!-- Active Search, Role Filter & Blacklist Filter for Partner Companies -->
 <div id="companies-filter-bar" class="row g-2 mb-3 align-items-center">
-    <div class="col-md-7">
+    <div class="col-md-5">
         <input type="search" name="keyword" value="{{keyword}}" class="form-control"
                placeholder="Active search company name or tax code..."
                hx-get="/companies/list"
@@ -124,7 +124,7 @@
                hx-include="#companies-filter-bar"
                hx-trigger="keyup changed delay:400ms, search">
     </div>
-    <div class="col-md-5">
+    <div class="col-md-4">
         <select name="role" class="form-select"
                 hx-get="/companies/list"
                 hx-target="#companies-results"
@@ -132,6 +132,15 @@
             <option value="">All Roles (Contractors &amp; Suppliers)</option>
             <option value="Contractor" {{#if isRoleContractor}}selected{{/if}}>Contractors Only</option>
             <option value="Supplier" {{#if isRoleSupplier}}selected{{/if}}>Suppliers Only</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="hideBlacklisted" class="form-select"
+                hx-get="/companies/list"
+                hx-target="#companies-results"
+                hx-include="#companies-filter-bar">
+            <option value="">Show All Partners (incl. Blacklisted)</option>
+            <option value="1" {{#if hideBlacklisted}}selected{{/if}}>Hide Blacklisted Vendors</option>
         </select>
     </div>
 </div>

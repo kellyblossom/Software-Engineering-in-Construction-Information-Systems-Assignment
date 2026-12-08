@@ -1,13 +1,46 @@
-<tr>
+<tr class="{{#if isBlacklisted}}table-warning{{/if}}">
     <td class="fw-bold">#{{CompanyID}}</td>
     <td>
         {{#if isContractor}}<span class="badge bg-info text-dark">Contractor</span>{{/if}}
         {{#if isSupplier}}<span class="badge bg-warning text-dark">Supplier</span>{{/if}}
+        {{#if isBlacklisted}}
+        <div class="mt-1"><span class="badge bg-danger"><i class="bi bi-slash-circle me-1"></i>BLACKLISTED</span></div>
+        {{/if}}
     </td>
-    <td class="fw-semibold">{{CompanyName}}</td>
+    <td>
+        <div class="fw-semibold">{{CompanyName}}</div>
+        {{#if isBlacklisted}}
+        <div class="small text-danger"><i class="bi bi-exclamation-triangle me-1"></i>{{BlacklistReason}}</div>
+        {{/if}}
+    </td>
     <td><code>{{TaxCode}}</code></td>
     <td class="small">{{Address}}</td>
     <td><span class="badge bg-light text-dark border">{{PlanLabel}}</span></td>
+    <td>
+        <div class="d-flex align-items-center justify-content-between gap-1 mb-1">
+            <span class="fw-bold small text-primary"><i class="bi bi-star-fill text-warning me-1"></i>{{RatingAvg}} / 5.0</span>
+            <span class="small text-muted">({{RatingCount}})</span>
+        </div>
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+            <form hx-post="/companies/{{CompanyID}}/rate" hx-target="closest tr" hx-swap="outerHTML" class="d-flex gap-1 align-items-center">
+                <select name="stars" class="form-select form-select-sm py-0" style="width: 62px; font-size: 0.75rem;">
+                    <option value="5">5 &#9733;</option>
+                    <option value="4">4 &#9733;</option>
+                    <option value="3">3 &#9733;</option>
+                    <option value="2">2 &#9733;</option>
+                    <option value="1">1 &#9733;</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.72rem;" title="Rate Partner (Pro Tier+)">Rate</button>
+            </form>
+            <button type="button" class="btn btn-sm {{#if isBlacklisted}}btn-outline-success{{else}}btn-outline-danger{{/if}} py-0 px-2"
+                    style="font-size: 0.72rem;"
+                    hx-post="/companies/{{CompanyID}}/blacklist"
+                    hx-target="closest tr" hx-swap="outerHTML"
+                    title="Toggle Supplier Blacklist (Pro Tier+)">
+                {{#if isBlacklisted}}Restore{{else}}Blacklist{{/if}}
+            </button>
+        </div>
+    </td>
     <td>
         <div class="d-flex gap-1">
             <button type="button" class="btn btn-sm btn-outline-primary" title="Edit Company Inline"

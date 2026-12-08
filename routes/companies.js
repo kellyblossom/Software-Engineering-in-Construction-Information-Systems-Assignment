@@ -15,6 +15,10 @@ function decorateCompany(c) {
     return {
         ...c,
         PlanLabel: c.PlanName || 'Freemium (Default)',
+        RatingAvg: c.RatingAvg !== null && c.RatingAvg !== undefined ? Number(c.RatingAvg).toFixed(1) : '4.5',
+        RatingCount: Number(c.RatingCount || 1),
+        isBlacklisted: Boolean(c.IsBlacklisted),
+        BlacklistReason: c.BlacklistReason || '',
         isContractor: c.CompanyType === 'Contractor',
         isSupplier: c.CompanyType === 'Supplier'
     };
@@ -24,26 +28,32 @@ function queryCompaniesBatch(req, callback) {
     const keywordRaw = (req.query.keyword || '').trim();
     const keywordParam = keywordRaw ? `%${keywordRaw}%` : '%';
     const roleFilter = (req.query.role === 'Contractor' || req.query.role === 'Supplier') ? req.query.role : '';
+    const hideBlacklisted = req.query.hideBlacklisted === '1';
     const page = Math.max(parseInt(req.query.page, 10) || 0, 0);
     const offset = page * PAGE_SIZE;
 
     const params = [keywordParam, keywordParam];
     let roleSQL = '';
+    let blSQL = '';
     if (roleFilter) {
         roleSQL = 'AND c.CompanyType = ?';
         params.push(roleFilter);
+    }
+    if (hideBlacklisted) {
+        blSQL = 'AND c.IsBlacklisted = 0';
     }
 
     const SQL = `
         SELECT c.CompanyID, c.PlanID, c.CompanyName, c.TaxCode, c.CompanyType, c.Address,
                c.SubscriptionStartDate, c.TrialEndDate,
+               c.RatingAvg, c.RatingCount, c.IsBlacklisted, c.BlacklistReason,
                p.PlanName
         FROM COMPANY_MVP c
         LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
         WHERE c.CompanyID <> 999999999
           AND (c.CompanyName LIKE ? OR c.TaxCode LIKE ?)
-          ${roleSQL}
-        ORDER BY c.CompanyID DESC
+          ${roleSQL} ${blSQL}
+        ORDER BY c.IsBlacklisted ASC, c.RatingAvg DESC, c.CompanyID DESC
         LIMIT ${PAGE_SIZE} OFFSET ${offset}`;
 
     app.connection.execute(SQL, params, (err, rows) => {
@@ -51,12 +61,14 @@ function queryCompaniesBatch(req, callback) {
         const qs = new URLSearchParams();
         if (keywordRaw) qs.set('keyword', keywordRaw);
         if (roleFilter) qs.set('role', roleFilter);
+        if (hideBlacklisted) qs.set('hideBlacklisted', '1');
         qs.set('page', String(page + 1));
 
         callback(null, {
             companies: (rows || []).map(decorateCompany),
             keyword: keywordRaw,
             roleFilter,
+            hideBlacklisted,
             isRoleContractor: roleFilter === 'Contractor',
             isRoleSupplier: roleFilter === 'Supplier',
             page,
@@ -238,5 +250,63 @@ function handleDeleteCompany(req, res) {
 
 app.delete('/:id', handleDeleteCompany);
 app.post('/delete/:id', handleDeleteCompany);
+
+// 6. POST 5-Star Supplier / Partner Rating (Proposal §3, §4 Pro Tier+, §6)
+app.post('/:id/rate', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canRateSuppliers) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', '5-Star Supplier Rating System');
+    }
+    const id = req.params.id;
+    const stars = Math.min(5, Math.max(1, parseInt(req.body.stars, 10) || 5));
+    const updSQL = `
+        UPDATE COMPANY_MVP
+        SET RatingAvg = ROUND(((RatingAvg * RatingCount) + ?) / (RatingCount + 1), 2),
+            RatingCount = RatingCount + 1
+        WHERE CompanyID = ?`;
+    doSQL(app.connection, updSQL, [stars, id], res, () => {
+        const fetchSQL = `
+            SELECT c.*, p.PlanName
+            FROM COMPANY_MVP c
+            LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
+            WHERE c.CompanyID = ?`;
+        doSQL(app.connection, fetchSQL, [id], res, (rows) => {
+            if (!rows || rows.length === 0) return sendToastError(res, 'Company not found.');
+            renderWithToast(res, 'companies/row', decorateCompany(rows[0]), `Rated "${rows[0].CompanyName}" ${stars}/5 stars!`);
+        });
+    });
+});
+
+// 7. POST Toggle Supplier Blacklist Flag (Proposal §3, §4 Pro Tier+, §6, UML Site Manager)
+app.post('/:id/blacklist', (req, res) => {
+    if (!req.entitlements || !req.entitlements.canRateSuppliers) {
+        return sendUpgradeRequired(req, res, 'Pro Tier', 'Supplier Blacklist & Risk Flagging');
+    }
+    const id = req.params.id;
+    const reason = (req.body.reason || 'Late delivery / QC non-compliance').trim().slice(0, 240);
+    app.connection.execute("SELECT IsBlacklisted, CompanyName FROM COMPANY_MVP WHERE CompanyID = ?", [id], (err, rows) => {
+        if (err || !rows || rows.length === 0) return sendToastError(res, err || 'Company not found.');
+        const nextFlag = rows[0].IsBlacklisted ? 0 : 1;
+        const nextReason = nextFlag ? reason : null;
+        doSQL(
+            app.connection,
+            "UPDATE COMPANY_MVP SET IsBlacklisted = ?, BlacklistReason = ? WHERE CompanyID = ?",
+            [nextFlag, nextReason, id],
+            res,
+            () => {
+                const fetchSQL = `
+                    SELECT c.*, p.PlanName
+                    FROM COMPANY_MVP c
+                    LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
+                    WHERE c.CompanyID = ?`;
+                doSQL(app.connection, fetchSQL, [id], res, (r2) => {
+                    const msg = nextFlag
+                        ? `Blacklisted "${rows[0].CompanyName}" (${reason}) — flagged across procurement!`
+                        : `Restored "${rows[0].CompanyName}" from Blacklist to active partner status.`;
+                    renderWithToast(res, 'companies/row', decorateCompany(r2[0]), msg, nextFlag ? 'warning' : 'success');
+                });
+            }
+        );
+    });
+});
 
 module.exports = app;

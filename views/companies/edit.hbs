@@ -4,7 +4,7 @@
         {{#if isContractor}}<span class="badge bg-info text-dark">Contractor</span>{{/if}}
         {{#if isSupplier}}<span class="badge bg-warning text-dark">Supplier</span>{{/if}}
     </td>
-    <td colspan="5">
+    <td colspan="6">
         <form hx-put="/companies/{{CompanyID}}" hx-target="closest tr" hx-swap="outerHTML" class="row g-2 align-items-center">
             <div class="col-md-4">
                 <input type="text" name="CompanyName" value="{{CompanyName}}" class="form-control form-control-sm" required>
