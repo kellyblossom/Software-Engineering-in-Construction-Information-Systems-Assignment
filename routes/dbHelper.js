@@ -431,6 +431,40 @@ function ensureSchema(pool, done) {
                     );
                 }
             );
+        },
+        // 12. Create PROJECT_SCHEDULE_TASK table for Construction Schedule Upload & Flight-Style Material Booking
+        (next) => {
+            const createScheduleSQL = `
+                CREATE TABLE IF NOT EXISTS PROJECT_SCHEDULE_TASK (
+                    TaskID INT PRIMARY KEY AUTO_INCREMENT,
+                    WorkDate DATE NOT NULL,
+                    TaskCode VARCHAR(30) NOT NULL,
+                    ConstructionTask VARCHAR(255) NOT NULL,
+                    CategoryKeyword VARCHAR(80),
+                    MaterialKeyword VARCHAR(120) NOT NULL,
+                    Quantity INT NOT NULL DEFAULT 10,
+                    LeadTimeDays INT NOT NULL DEFAULT 2,
+                    Priority VARCHAR(30) DEFAULT 'Normal',
+                    LinkedOrderID INT DEFAULT NULL,
+                    CONSTRAINT fk_schedule_order FOREIGN KEY (LinkedOrderID) REFERENCES ORDER_MVP(OrderID) ON DELETE SET NULL
+                )`;
+            pool.query(createScheduleSQL, () => {
+                pool.query("SELECT COUNT(*) AS cnt FROM PROJECT_SCHEDULE_TASK", (err, rows) => {
+                    if (err || !rows || rows[0].cnt > 0) return next();
+                    const seedSchedule = `
+                        INSERT INTO PROJECT_SCHEDULE_TASK (WorkDate, TaskCode, ConstructionTask, CategoryKeyword, MaterialKeyword, Quantity, LeadTimeDays, Priority)
+                        VALUES
+                        ('2026-12-10', 'WBS-101', 'Foundation Excavation & Subbase Backfill', 'Sand', 'graded', 40, 2, 'High'),
+                        ('2026-12-12', 'WBS-102', 'Basement Mat Foundation Rebar Installation', 'Steel', 'rebar', 65, 3, 'Critical'),
+                        ('2026-12-14', 'WBS-103', 'Mat Foundation Ready-Mix Concrete Pour (210kgf)', 'Cement', 'concrete', 85, 2, 'Critical'),
+                        ('2026-12-16', 'WBS-104', 'Level 1 Column & Wall Formwork Erection', 'Wood', 'formwork', 35, 2, 'High'),
+                        ('2026-12-18', 'WBS-105', 'Underground Drainage & PVC Pipeline Installation', 'MEP', 'pipe', 50, 3, 'Medium'),
+                        ('2026-12-20', 'WBS-106', 'Site Temporary Electrical & Lighting Setup', 'MEP', 'lighting', 20, 2, 'Medium'),
+                        ('2026-12-22', 'WBS-107', 'Basement Wall Waterproofing & Adhesive Primer', 'Paint', 'adhesive', 30, 2, 'High'),
+                        ('2026-12-24', 'WBS-108', 'Interior Finishing Base & Two-Coat Painting', 'Paint', 'paint', 25, 2, 'Normal')`;
+                    pool.query(seedSchedule, () => next());
+                });
+            });
         }
     ];
 
