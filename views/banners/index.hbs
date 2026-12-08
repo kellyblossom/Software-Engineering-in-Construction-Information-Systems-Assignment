@@ -1,0 +1,37 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="mb-1"><i class="bi bi-badge-ad-fill text-primary me-2"></i>Sponsored Supplier Banner Campaigns (Sitemap C1)</h3>
+        <p class="text-muted small mb-0">Material suppliers promote bulk discounts, fleet dispatch offers, and certified material lines across Build-Sync.</p>
+    </div>
+    <div class="btn-group btn-group-sm">
+        <button class="btn {{#unless activeOnly}}btn-dark{{else}}btn-outline-dark{{/unless}}"
+                hx-get="/banners" hx-target="#main">All Campaigns</button>
+        <button class="btn {{#if activeOnly}}btn-success{{else}}btn-outline-success{{/if}}"
+                hx-get="/banners?active=1" hx-target="#main">Active Today</button>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th style="width: 75px;">Ad ID</th>
+                <th style="width: 110px;">Preview</th>
+                <th>Campaign Headline &amp; Sponsor Supplier</th>
+                <th style="width: 210px;">Campaign Schedule</th>
+                <th style="width: 110px;">Status</th>
+                <th style="width: 140px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="banners-tbody">
+            {{#each banners}}
+                {{> banners/row}}
+            {{/each}}
+            {{#unless banners}}
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">No sponsored banner ads registered yet.</td>
+            </tr>
+            {{/unless}}
+        </tbody>
+    </table>
+</div>

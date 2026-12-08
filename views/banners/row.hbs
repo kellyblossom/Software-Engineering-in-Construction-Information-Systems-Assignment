@@ -1,0 +1,36 @@
+<tr>
+    <td class="fw-bold">#{{AdID}}</td>
+    <td class="text-center">
+        <img src="{{ImageURL}}" alt="{{AdTitle}}" width="84" height="48" class="rounded border" style="object-fit: cover;">
+    </td>
+    <td>
+        <div class="fw-bold">{{AdTitle}}</div>
+        <div class="small text-muted">
+            Sponsored by
+            <a href="/materials?supplierID={{SupplierID}}" hx-get="/materials?supplierID={{SupplierID}}" hx-target="#main" hx-push-url="true" class="fw-semibold text-decoration-none">
+                {{SupplierName}} →
+            </a>
+        </div>
+    </td>
+    <td class="small">{{StartDate}} &rarr; {{EndDate}}</td>
+    <td>
+        {{#if isActive}}
+        <span class="badge bg-success">Active</span>
+        {{else}}
+        <span class="badge bg-secondary">Scheduled / Ended</span>
+        {{/if}}
+    </td>
+    <td>
+        <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-primary" title="Edit Campaign Inline"
+                    hx-get="/banners/edit/{{AdID}}" hx-target="closest tr" hx-swap="outerHTML">
+                <i class="bi bi-pencil"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" title="Remove Campaign"
+                    hx-delete="/banners/{{AdID}}" hx-target="closest tr" hx-swap="outerHTML"
+                    hx-confirm="Remove Sponsored Campaign #{{AdID}}?">
+                <i class="bi bi-trash3-fill"></i>
+            </button>
+        </div>
+    </td>
+</tr>
