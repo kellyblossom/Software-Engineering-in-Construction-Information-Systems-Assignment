@@ -17,6 +17,11 @@ app.set('view engine', 'hbs');
 app.set('views', './views');
 
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+app.use((req, res, next) => {
+    if (!req.body) req.body = {};
+    next();
+});
 app.use(cookieParser(configs.cookieSecret));
 app.use(express.static("public"));
 app.use(express.static("node_modules/htmx.org/dist"));
@@ -128,6 +133,10 @@ const auth = require('./routes/auth');
 auth.connection = connection;
 app.use('/auth', auth);
 
+const categories = require('./routes/categories');
+categories.connection = connection;
+app.use('/categories', categories);
+
 const materials = require('./routes/materials');
 materials.connection = connection;
 app.use('/materials', materials);
@@ -143,6 +152,10 @@ app.use('/supplier', supplier);
 const companies = require('./routes/companies');
 companies.connection = connection;
 app.use('/companies', companies);
+
+const plans = require('./routes/plans');
+plans.connection = connection;
+app.use('/plans', plans);
 
 app.listen(configs.port, function () {
     console.log(`Build-Sync Web Server listening on port ${configs.port}!`);

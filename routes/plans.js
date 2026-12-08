@@ -1,0 +1,127 @@
+const express = require('express');
+const app = express.Router();
+const {
+    toastPartial,
+    sendToastError,
+    doSQL,
+    getAuthUser,
+    renderWithToast
+} = require('./dbHelper');
+
+function renderPlansPage(req, res, toastMsg = null, toastType = 'success') {
+    const authUser = getAuthUser(req);
+    const plansSQL = `
+        SELECT p.PlanID, p.PlanName, p.BillingCycle, p.MaxProjects, p.MaxSuppliers,
+               ROUND(p.FeeAmount, 2) AS FeeAmount,
+               (SELECT COUNT(*) FROM COMPANY_MVP c WHERE c.PlanID = p.PlanID) AS SubscriberCount
+        FROM SUBSCRIPTION_PLAN_PHASE2 p
+        ORDER BY p.FeeAmount ASC, p.PlanID ASC`;
+
+    const companiesSQL = `
+        SELECT CompanyID, CompanyName, CompanyType, PlanID
+        FROM COMPANY_MVP
+        WHERE CompanyID <> 999999999
+        ORDER BY CompanyID ASC LIMIT 100`;
+
+    doSQL(app.connection, plansSQL, [], res, (plans) => {
+        app.connection.query(companiesSQL, (cErr, companies) => {
+            let currentCompany = null;
+            if (authUser && authUser.companyId) {
+                currentCompany = (companies || []).find((c) => c.CompanyID === authUser.companyId) || null;
+            }
+            const activePlanId = currentCompany ? currentCompany.PlanID : null;
+
+            const decoratedPlans = (plans || []).map((p) => ({
+                ...p,
+                isCurrentPlan: Boolean(activePlanId && activePlanId === p.PlanID),
+                isUnlimitedProjects: p.MaxProjects === null,
+                isUnlimitedSuppliers: p.MaxSuppliers === null,
+                isFree: parseFloat(p.FeeAmount) === 0
+            }));
+
+            const companiesList = (companies || []).map((c) => ({
+                ...c,
+                isCurrentAuth: Boolean(authUser && authUser.companyId === c.CompanyID)
+            }));
+
+            renderWithToast(res, 'plans/index', {
+                authUser,
+                currentCompany,
+                plans: decoratedPlans,
+                companies: companiesList
+            }, toastMsg, toastType);
+        });
+    });
+}
+
+// 1. READ Pricing & Subscription Plans (Sitemap P, P1..P3, BC8, BS6)
+app.get(['/', ''], (req, res) => {
+    renderPlansPage(req, res);
+});
+
+// 2. SUBSCRIBE / UPGRADE Company Plan (Updates COMPANY_MVP.PlanID & Dates)
+app.post('/subscribe/:planID', (req, res) => {
+    const authUser = getAuthUser(req);
+    const planId = req.params.planID;
+    const companyId = req.body.CompanyID || (authUser ? authUser.companyId : null);
+
+    if (!companyId) {
+        return sendToastError(res, 'Please sign in or select a company to subscribe to a plan.');
+    }
+
+    const SQL = `
+        UPDATE COMPANY_MVP
+        SET PlanID = ?, SubscriptionStartDate = CURDATE(), TrialEndDate = DATE_ADD(CURDATE(), INTERVAL 365 DAY)
+        WHERE CompanyID = ?`;
+    doSQL(app.connection, SQL, [planId, companyId], res, () => {
+        renderPlansPage(req, res, `Successfully updated subscription tier for Company #${companyId}!`);
+    });
+});
+
+// 3. CREATE New Subscription Plan Tier (Admin CRUD on SUBSCRIPTION_PLAN_PHASE2)
+app.post('/add', (req, res) => {
+    const name = (req.body.PlanName || '').trim();
+    const cycle = (req.body.BillingCycle || 'Monthly').trim();
+    const maxProj = req.body.MaxProjects !== '' ? parseInt(req.body.MaxProjects, 10) : null;
+    const maxSup = req.body.MaxSuppliers !== '' ? parseInt(req.body.MaxSuppliers, 10) : null;
+    const fee = parseFloat(req.body.FeeAmount) || 0;
+
+    if (!name) {
+        return sendToastError(res, 'Plan Name is required.');
+    }
+
+    const SQL = `
+        INSERT INTO SUBSCRIPTION_PLAN_PHASE2 (PlanName, BillingCycle, MaxProjects, MaxSuppliers, FeeAmount)
+        VALUES (?, ?, ?, ?, ?)`;
+    doSQL(app.connection, SQL, [name, cycle, maxProj, maxSup, fee], res, (result) => {
+        renderPlansPage(req, res, `Created SaaS Plan "${name}" (#${result.insertId})!`);
+    });
+});
+
+// 4. UPDATE Subscription Plan Price & Limits (HTMX PUT)
+app.put('/:id', (req, res) => {
+    const id = req.params.id;
+    const name = (req.body.PlanName || '').trim();
+    const cycle = (req.body.BillingCycle || 'Monthly').trim();
+    const fee = parseFloat(req.body.FeeAmount);
+
+    if (!name || isNaN(fee) || fee < 0) {
+        return sendToastError(res, 'Valid Plan Name and Fee Amount (>= 0) are required.');
+    }
+
+    const SQL = "UPDATE SUBSCRIPTION_PLAN_PHASE2 SET PlanName = ?, BillingCycle = ?, FeeAmount = ? WHERE PlanID = ?";
+    doSQL(app.connection, SQL, [name, cycle, fee, id], res, () => {
+        renderPlansPage(req, res, `Updated SaaS Plan #${id} ("${name}")!`);
+    });
+});
+
+// 5. DELETE Subscription Plan (HTMX DELETE with FK protection)
+app.delete('/:id', (req, res) => {
+    const id = req.params.id;
+    const SQL = "DELETE FROM SUBSCRIPTION_PLAN_PHASE2 WHERE PlanID = ?";
+    doSQL(app.connection, SQL, [id], res, () => {
+        res.send(toastPartial(`Deleted SaaS Plan #${id}.`, 'warning'));
+    });
+});
+
+module.exports = app;

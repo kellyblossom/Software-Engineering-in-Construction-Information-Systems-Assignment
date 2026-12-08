@@ -1,0 +1,144 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="mb-1"><i class="bi bi-stars text-warning me-2"></i>Pricing &amp; SaaS Subscription Plans (Phase 2 — Sitemap P1–P3, BC8, BS6)</h3>
+        <p class="text-muted small mb-0">Upgrade your Contractor or Supplier organization tier to unlock unlimited projects, RFQ bidding, and supplier network capacity.</p>
+    </div>
+    {{#if authUser}}
+    <span class="badge bg-dark px-3 py-2">
+        <i class="bi bi-building me-1"></i>Managing Billing for: {{authUser.companyName}}
+    </span>
+    {{/if}}
+</div>
+
+<!-- Subscription Tier Cards (P1 Freemium, P2 Pro Tier, P3 Enterprise) -->
+<div class="row g-3 mb-5">
+    {{#each plans}}
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm {{#if isCurrentPlan}}border-warning border-3{{else}}border-0{{/if}}">
+            <div class="card-header {{#if isCurrentPlan}}bg-warning text-dark{{else}}bg-dark text-white{{/if}} py-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0">{{PlanName}}</h5>
+                {{#if isCurrentPlan}}
+                <span class="badge bg-dark"><i class="bi bi-check2-circle me-1"></i>Current Plan</span>
+                {{else}}
+                <span class="badge bg-secondary">{{BillingCycle}}</span>
+                {{/if}}
+            </div>
+            <div class="card-body d-flex flex-column">
+                <div class="mb-3">
+                    <span class="display-6 fw-bold">${{FeeAmount}}</span>
+                    <span class="text-muted">/ {{BillingCycle}}</span>
+                </div>
+                <ul class="list-unstyled small mb-4 flex-grow-1">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>Max Active Projects:</strong> {{#if isUnlimitedProjects}}Unlimited{{else}}{{MaxProjects}} projects{{/if}}
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <strong>Max Partner Suppliers:</strong> {{#if isUnlimitedSuppliers}}Unlimited{{else}}{{MaxSuppliers}} suppliers{{/if}}
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-people-fill text-primary me-2"></i>
+                        <strong>Active Subscribers:</strong> {{SubscriberCount}} companies
+                    </li>
+                </ul>
+
+                <form hx-post="/plans/subscribe/{{PlanID}}" hx-target="#main">
+                    {{#unless ../authUser}}
+                    <select name="CompanyID" class="form-select form-select-sm mb-2" required>
+                        <option value="">-- Select Company to Upgrade --</option>
+                        {{#each ../companies}}
+                        <option value="{{CompanyID}}">#{{CompanyID}} — {{CompanyName}} ({{CompanyType}})</option>
+                        {{/each}}
+                    </select>
+                    {{/unless}}
+                    <button type="submit" class="btn {{#if isCurrentPlan}}btn-outline-dark{{else}}btn-primary{{/if}} w-100 fw-semibold">
+                        {{#if isCurrentPlan}}Renew / Re-apply {{PlanName}}{{else}}Upgrade to {{PlanName}}{{/if}}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {{/each}}
+</div>
+
+<!-- Manage Subscription Plan Tiers (CRUD on SUBSCRIPTION_PLAN_PHASE2) -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-secondary text-white fw-bold py-2">
+        <i class="bi bi-sliders me-1"></i>Platform Plan Administration (SUBSCRIPTION_PLAN_PHASE2 CRUD)
+    </div>
+    <div class="card-body">
+        <form hx-post="/plans/add" hx-target="#main" class="row g-2 align-items-end mb-3">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Plan Name</label>
+                <input type="text" name="PlanName" class="form-control form-control-sm" placeholder="e.g. Mega Infrastructure Tier" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Billing Cycle</label>
+                <select name="BillingCycle" class="form-select form-select-sm">
+                    <option value="Free">Free</option>
+                    <option value="Monthly" selected>Monthly</option>
+                    <option value="Yearly">Yearly</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Max Projects</label>
+                <input type="number" name="MaxProjects" class="form-control form-control-sm" placeholder="Blank = Unlimited">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Max Suppliers</label>
+                <input type="number" name="MaxSuppliers" class="form-control form-control-sm" placeholder="Blank = Unlimited">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Fee ($)</label>
+                <input type="number" step="0.01" min="0" name="FeeAmount" class="form-control form-control-sm" placeholder="99.00" required>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-sm btn-success w-100 fw-semibold">Add</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Plan Name, Billing Cycle &amp; Fee (Inline Update)</th>
+                        <th>Subscribers</th>
+                        <th class="text-center">Delete</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#each plans}}
+                    <tr>
+                        <td class="fw-bold">#{{PlanID}}</td>
+                        <td>
+                            <form hx-put="/plans/{{PlanID}}" hx-target="#main" class="row g-1 align-items-center">
+                                <div class="col-md-5">
+                                    <input type="text" name="PlanName" value="{{PlanName}}" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="text" name="BillingCycle" value="{{BillingCycle}}" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <input type="number" step="0.01" min="0" name="FeeAmount" value="{{FeeAmount}}" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="submit" class="btn btn-sm btn-outline-success w-100">Save</button>
+                                </div>
+                            </form>
+                        </td>
+                        <td><span class="badge bg-secondary">{{SubscriberCount}}</span></td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-outline-danger"
+                                    hx-delete="/plans/{{PlanID}}" hx-target="closest tr" hx-swap="outerHTML">
+                                <i class="bi bi-trash3-fill"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

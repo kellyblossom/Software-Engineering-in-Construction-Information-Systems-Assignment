@@ -1,0 +1,28 @@
+<tr class="table-warning">
+    <td class="fw-bold">#{{CompanyID}}</td>
+    <td>
+        {{#if isContractor}}<span class="badge bg-info text-dark">Contractor</span>{{/if}}
+        {{#if isSupplier}}<span class="badge bg-warning text-dark">Supplier</span>{{/if}}
+    </td>
+    <td colspan="5">
+        <form hx-put="/companies/{{CompanyID}}" hx-target="closest tr" hx-swap="outerHTML" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" name="CompanyName" value="{{CompanyName}}" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="TaxCode" value="{{TaxCode}}" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="Address" value="{{Address}}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" name="action" value="update" class="btn btn-sm btn-success">
+                    <i class="bi bi-check-lg"></i>
+                </button>
+                <button type="submit" name="action" value="cancel" class="btn btn-sm btn-secondary" formnovalidate>
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </form>
+    </td>
+</tr>

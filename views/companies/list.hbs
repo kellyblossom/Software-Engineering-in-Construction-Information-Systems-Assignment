@@ -1,0 +1,32 @@
+<div class="table-responsive">
+    <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th style="width: 100px;">ID</th>
+                <th style="width: 130px;">Role</th>
+                <th>Company Name</th>
+                <th>Tax Code</th>
+                <th>Address</th>
+                <th>SaaS Plan</th>
+                <th style="width: 120px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="companies-tbody">
+            {{#each companies}}
+                {{> companies/row}}
+            {{/each}}
+            {{#if more}}
+            <tr hx-get="{{nextPage}}" hx-trigger="revealed" hx-swap="outerHTML">
+                <td colspan="7" class="text-center text-muted py-3">
+                    <span class="spinner-border spinner-border-sm text-primary me-2"></span>Loading more partner companies...
+                </td>
+            </tr>
+            {{/if}}
+            {{#unless companies}}
+            <tr>
+                <td colspan="7" class="text-center text-muted py-4">No partner companies match your search filter.</td>
+            </tr>
+            {{/unless}}
+        </tbody>
+    </table>
+</div>
