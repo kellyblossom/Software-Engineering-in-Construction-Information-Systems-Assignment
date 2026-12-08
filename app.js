@@ -84,19 +84,58 @@ function loadDashboardViewData(req, callback) {
 
     connection.query(statsSQL, (err, stats) => {
         connection.execute(trackingSQL, params, (err2, orders) => {
-            const activeStatus = statusFilter || 'All';
-            callback({
-                title: 'Build-Sync Procurement Platform',
-                authUser: getAuthUser(req),
-                activeStatus,
-                filterAll: activeStatus === 'All',
-                filterDraft: activeStatus === 'Draft',
-                filterPending: activeStatus === 'Pending',
-                filterApproved: activeStatus === 'Approved',
-                filterShipped: activeStatus === 'Shipped',
-                filterDelivered: activeStatus === 'Delivered',
-                stats: stats && stats[0] ? stats[0] : {},
-                orders: decorateOrderFlags(orders)
+            const flashSQL = `
+                SELECT m.MaterialID, m.MaterialName, ROUND(m.BasePrice, 2) AS BasePrice,
+                       COALESCE(c.CategoryName, 'General') AS CategoryName,
+                       COALESCE(s.CompanyName, 'Verified Supplier') AS SupplierName
+                FROM MATERIAL_MVP m
+                LEFT JOIN CATEGORY_PHASE2 c ON m.CategoryID = c.CategoryID
+                LEFT JOIN COMPANY_MVP s ON m.SupplierID = s.CompanyID
+                WHERE m.BasePrice > 0
+                ORDER BY m.BasePrice ASC
+                LIMIT 4`;
+            const newsSQL = `
+                SELECT ArticleID, Title, PublishDate, ArticleType
+                FROM ANNOUNCEMENT_FUTURE
+                ORDER BY PublishDate DESC, ArticleID DESC
+                LIMIT 3`;
+            const bannerSQL = `
+                SELECT b.AdID, b.SupplierID, b.AdTitle, b.ImageURL, b.EndDate,
+                       s.CompanyName AS SupplierName
+                FROM BANNER_AD_FUTURE b
+                LEFT JOIN COMPANY_MVP s ON b.SupplierID = s.CompanyID
+                WHERE (b.StartDate IS NULL OR b.StartDate <= CURDATE())
+                  AND (b.EndDate IS NULL OR b.EndDate >= CURDATE())
+                ORDER BY b.AdID DESC
+                LIMIT 2`;
+
+            connection.query(flashSQL, (err3, flashDeals) => {
+                connection.query(newsSQL, (err4, rawNews) => {
+                    connection.query(bannerSQL, (err5, activeBanners) => {
+                        const announcements = (rawNews || []).map((n) => ({
+                            ...n,
+                            isTender: n.ArticleType === 'Tender',
+                            isSystem: n.ArticleType === 'System'
+                        }));
+                        const activeStatus = statusFilter || 'All';
+                        callback({
+                            title: 'Build-Sync Procurement Platform',
+                            authUser: getAuthUser(req),
+                            activeStatus,
+                            filterAll: activeStatus === 'All',
+                            filterDraft: activeStatus === 'Draft',
+                            filterPending: activeStatus === 'Pending',
+                            filterApproved: activeStatus === 'Approved',
+                            filterShipped: activeStatus === 'Shipped',
+                            filterDelivered: activeStatus === 'Delivered',
+                            stats: stats && stats[0] ? stats[0] : {},
+                            orders: decorateOrderFlags(orders),
+                            flashDeals: flashDeals || [],
+                            announcements,
+                            banners: activeBanners || []
+                        });
+                    });
+                });
             });
         });
     });
@@ -161,6 +200,14 @@ app.use('/plans', plans);
 const backup = require('./routes/backup');
 backup.connection = connection;
 app.use('/backup', backup);
+
+const announcements = require('./routes/announcements');
+announcements.connection = connection;
+app.use('/announcements', announcements);
+
+const banners = require('./routes/banners');
+banners.connection = connection;
+app.use('/banners', banners);
 
 app.listen(configs.port, function () {
     console.log(`Build-Sync Web Server listening on port ${configs.port}!`);
