@@ -1,0 +1,103 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="mb-1"><i class="bi bi-shield-check text-primary me-2"></i>Supply Chain Backup &amp; Contingency Plans (Sitemap BC6 &amp; BS5)</h3>
+        <p class="text-muted small mb-0">Contractors purchase standby supplier protection on critical orders; Suppliers review and accept backup standby commitments.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="/orders" hx-get="/orders" hx-target="#main" hx-push-url="true">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i>Contractor Orders
+        </a>
+        <a class="btn btn-outline-warning text-dark btn-sm" href="/supplier" hx-get="/supplier" hx-target="#main" hx-push-url="true">
+            <i class="bi bi-truck me-1"></i>Supplier Workspace
+        </a>
+    </div>
+</div>
+
+<!-- BC6: Purchase / Attach Backup Supplier Contingency Plan -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-primary text-white fw-bold py-2">
+        <i class="bi bi-shield-plus me-1"></i>BC6: Request Standby Backup Supplier Plan for Order
+    </div>
+    <div class="card-body">
+        <form hx-post="/backup/add" hx-target="#backup-plans-tbody" hx-swap="afterbegin"
+              hx-on::after-request="if(event.detail.successful) this.reset()"
+              class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Protected Primary Order</label>
+                <select name="PrimaryOrderID" class="form-select" required>
+                    <option value="">-- Select Order --</option>
+                    {{#each orders}}
+                    <option value="{{OrderID}}" {{#if isPreselected}}selected{{/if}}>Order #{{OrderID}} — {{ContractorName}} ({{Status}})</option>
+                    {{/each}}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Standby Backup Supplier</label>
+                <select name="BackupSupplierID" class="form-select" required>
+                    <option value="">-- Select Backup Supplier --</option>
+                    {{#each suppliers}}
+                    <option value="{{CompanyID}}">#{{CompanyID}} — {{CompanyName}}</option>
+                    {{/each}}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Standby Fee ($)</label>
+                <input type="number" step="0.01" min="0" name="Fee" class="form-control" placeholder="e.g. 250.00" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Activation Trigger Condition</label>
+                <input type="text" name="TriggerCondition" class="form-control" placeholder="e.g. >3-day delivery delay" required>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-success w-100 fw-semibold">
+                    <i class="bi bi-plus-lg"></i> Add
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h5 class="mb-0"><i class="bi bi-list-check me-1"></i>BS5: Active &amp; Pending Backup Contingency Agreements</h5>
+    <div class="d-flex flex-wrap gap-1">
+        {{#if authUser}}
+        <button class="btn btn-sm {{#if mineOnly}}btn-dark{{else}}btn-outline-dark{{/if}}"
+                hx-get="/backup?mine={{#if mineOnly}}0{{else}}1{{/if}}" hx-target="#main">
+            <i class="bi bi-funnel me-1"></i>My Company Only
+        </button>
+        {{/if}}
+        <div class="btn-group btn-group-sm">
+            <button class="btn {{#if filterAll}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/backup" hx-target="#main">All</button>
+            <button class="btn {{#if filterPending}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/backup?status=Pending" hx-target="#main">Pending</button>
+            <button class="btn {{#if filterAccepted}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/backup?status=Accepted" hx-target="#main">Accepted</button>
+            <button class="btn {{#if filterDeclined}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/backup?status=Declined" hx-target="#main">Declined</button>
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>Plan ID</th>
+                <th>Primary Order &amp; Contractor</th>
+                <th>Backup Supplier</th>
+                <th>Standby Fee</th>
+                <th>Trigger Condition</th>
+                <th>Status</th>
+                <th>Contingency &amp; Supplier Actions</th>
+            </tr>
+        </thead>
+        <tbody id="backup-plans-tbody">
+            {{#each plans}}
+                {{> backup/row}}
+            {{/each}}
+            {{#unless plans}}
+            <tr>
+                <td colspan="7" class="text-center text-muted py-4">No supply chain backup plans registered yet. Request one above!</td>
+            </tr>
+            {{/unless}}
+        </tbody>
+    </table>
+</div>

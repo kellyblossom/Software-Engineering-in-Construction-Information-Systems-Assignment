@@ -1,0 +1,43 @@
+<tr class="{{#if isAccepted}}table-success{{/if}}">
+    <td class="fw-bold">#{{PlanID}}</td>
+    <td>
+        <a href="/orders/{{PrimaryOrderID}}/items" hx-get="/orders/{{PrimaryOrderID}}/items" hx-target="#main" hx-push-url="true" class="fw-bold text-decoration-none">
+            Order #{{PrimaryOrderID}}
+        </a>
+        <span class="badge bg-light text-dark border ms-1">{{OrderStatus}}</span>
+        <div class="small text-muted">{{ContractorName}}</div>
+    </td>
+    <td class="fw-semibold">{{BackupSupplierName}}</td>
+    <td class="fw-bold text-primary">${{Fee}}</td>
+    <td>{{TriggerCondition}}</td>
+    <td>
+        {{#if isPending}}<span class="badge bg-warning text-dark">Pending Supplier Review</span>{{/if}}
+        {{#if isAccepted}}<span class="badge bg-success">Active Standby</span>{{/if}}
+        {{#if isDeclined}}<span class="badge bg-secondary">Declined</span>{{/if}}
+    </td>
+    <td>
+        <div class="d-flex flex-wrap gap-1">
+            {{#if isPending}}
+            <button type="button" class="btn btn-sm btn-success" title="Supplier Accept Backup Request (BS5)"
+                    hx-post="/backup/{{PlanID}}/status" hx-vals='{"Status":"Accepted"}'
+                    hx-target="closest tr" hx-swap="outerHTML">
+                <i class="bi bi-check2-circle"></i> Accept
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" title="Supplier Decline Backup Request"
+                    hx-post="/backup/{{PlanID}}/status" hx-vals='{"Status":"Declined"}'
+                    hx-target="closest tr" hx-swap="outerHTML">
+                Decline
+            </button>
+            {{/if}}
+            <button type="button" class="btn btn-sm btn-outline-primary" title="Edit Backup Plan Inline"
+                    hx-get="/backup/edit/{{PlanID}}" hx-target="closest tr" hx-swap="outerHTML">
+                <i class="bi bi-pencil"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" title="Cancel Backup Plan"
+                    hx-delete="/backup/{{PlanID}}" hx-target="closest tr" hx-swap="outerHTML"
+                    hx-confirm="Remove Backup Contingency Plan #{{PlanID}}?">
+                <i class="bi bi-trash3-fill"></i>
+            </button>
+        </div>
+    </td>
+</tr>
