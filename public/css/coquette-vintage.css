@@ -413,6 +413,54 @@ section[aria-label="Quick links"] {
     color: #4a1e2b !important;
 }
 
+.btn-outline-info {
+    color: #1e4a41 !important;
+    border-color: #8fd9c4 !important;
+}
+
+.btn-outline-info:hover {
+    background-color: #e4f8f2 !important;
+    color: #1e4a41 !important;
+}
+
+.btn-outline-warning {
+    color: #5b2e3d !important;
+    border-color: #f2c6d4 !important;
+}
+
+.btn-outline-warning:hover {
+    background-color: #fae7ed !important;
+    color: #5b2e3d !important;
+}
+
+.demo-role-card {
+    border-radius: 16px !important;
+    border-width: 1.5px !important;
+    line-height: 1.35;
+}
+
+.demo-role-contractor {
+    background-color: #eefbf7 !important;
+    border-color: #8fd9c4 !important;
+    color: #1e4a41 !important;
+}
+
+.demo-role-contractor:hover {
+    background-color: #daf5ec !important;
+    transform: translateY(-1px);
+}
+
+.demo-role-supplier {
+    background-color: #fdf2f5 !important;
+    border-color: #f2c6d4 !important;
+    color: #5b2e3d !important;
+}
+
+.demo-role-supplier:hover {
+    background-color: #fae3ea !important;
+    transform: translateY(-1px);
+}
+
 /* Badges — Satin Ribbon Pill Style */
 .badge {
     border-radius: 999px;

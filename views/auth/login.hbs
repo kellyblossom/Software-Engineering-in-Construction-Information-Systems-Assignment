@@ -26,7 +26,7 @@
                     <p class="small text-muted mb-3">Quickly sign in as a verified Contractor or Supplier from the database to demonstrate the full RFQ → Quotation → Approval → Delivery story:</p>
                     <div class="row g-2">
                         <div class="col-sm-6">
-                            <button type="button" class="btn btn-outline-info text-dark w-100 text-start p-2"
+                            <button type="button" class="btn demo-role-card demo-role-contractor w-100 h-100 text-start px-3 py-2"
                                     hx-post="/auth/demo/Contractor" hx-target="#main">
                                 <div class="fw-bold"><i class="bi bi-building-check me-1"></i>Demo Contractor</div>
                                 {{#if demoContractor}}
@@ -35,7 +35,7 @@
                             </button>
                         </div>
                         <div class="col-sm-6">
-                            <button type="button" class="btn btn-outline-warning text-dark w-100 text-start p-2"
+                            <button type="button" class="btn demo-role-card demo-role-supplier w-100 h-100 text-start px-3 py-2"
                                     hx-post="/auth/demo/Supplier" hx-target="#main">
                                 <div class="fw-bold"><i class="bi bi-truck me-1"></i>Demo Supplier</div>
                                 {{#if demoSupplier}}
@@ -48,7 +48,7 @@
             </div>
             <div class="card-footer bg-light text-center py-3">
                 <span class="small text-muted">New construction contractor or material supplier?</span>
-                <a href="/auth/signup" hx-get="/auth/signup" hx-target="#main" hx-push-url="true" class="small fw-bold ms-1">Create Partner Account</a>
+                <a href="/auth/signup" hx-get="/auth/signup" hx-target="#main" hx-push-url="true" class="small fw-bold text-primary ms-1">Create Partner Account</a>
             </div>
         </div>
     </div>
