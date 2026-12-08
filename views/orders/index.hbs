@@ -95,6 +95,7 @@
             <button class="btn {{#if filterApproved}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/orders?status=Approved" hx-target="#main">Approved</button>
             <button class="btn {{#if filterShipped}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/orders?status=Shipped" hx-target="#main">Shipped</button>
             <button class="btn {{#if filterDelivered}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/orders?status=Delivered" hx-target="#main">Delivered</button>
+            <button class="btn {{#if filterRejected}}btn-primary{{else}}btn-outline-secondary{{/if}}" hx-get="/orders?status=Rejected" hx-target="#main">QC Rejected</button>
         </div>
     </div>
 </div>

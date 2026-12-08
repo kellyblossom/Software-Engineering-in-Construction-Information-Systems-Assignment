@@ -226,20 +226,29 @@
                 <td>
                     {{#if isApproved}}<span class="badge bg-primary">Approved — Ready to Ship</span>{{/if}}
                     {{#if isShipped}}<span class="badge bg-info text-dark">Shipped — In Transit</span>{{/if}}
-                    {{#if isDelivered}}<span class="badge bg-success">Delivered &amp; Verified</span>{{/if}}
+                    {{#if isDelivered}}<span class="badge bg-success">Delivered &amp; QC Verified</span>{{/if}}
+                    {{#if isRejected}}<span class="badge bg-danger">Rejected (QC Failed)</span>{{/if}}
+                    {{#if COCQCertRef}}
+                    <div class="small text-success mt-1"><i class="bi bi-patch-check-fill me-1"></i>CO/CQ: <code>{{COCQCertRef}}</code></div>
+                    {{/if}}
                 </td>
                 <td>
                     {{#if isApproved}}
-                    <button class="btn btn-sm btn-primary fw-semibold"
-                            hx-post="/supplier/orders/{{OrderID}}/ship" hx-target="#main">
-                        <i class="bi bi-truck me-1"></i>Dispatch Shipment
-                    </button>
+                    <form hx-post="/supplier/orders/{{OrderID}}/ship" hx-target="#main" class="d-flex flex-wrap gap-1 align-items-center">
+                        <input type="text" name="COCQCertRef" value="CO-TW-2026-{{OrderID}} / CQ-OK" class="form-control form-control-sm" style="max-width: 195px;" placeholder="CO/CQ Certificate Ref (Required)">
+                        <button type="submit" class="btn btn-sm btn-primary fw-semibold text-nowrap">
+                            <i class="bi bi-truck me-1"></i>Dispatch + CO/CQ
+                        </button>
+                    </form>
                     {{/if}}
                     {{#if isShipped}}
-                    <span class="small text-info fw-semibold"><i class="bi bi-clock-history me-1"></i>Awaiting Contractor Site Confirmation</span>
+                    <span class="small text-info fw-semibold"><i class="bi bi-clock-history me-1"></i>Awaiting Site CO/CQ Inspection</span>
                     {{/if}}
                     {{#if isDelivered}}
-                    <span class="small text-success fw-semibold"><i class="bi bi-check-all me-1"></i>Fulfilled</span>
+                    <span class="small text-success fw-semibold"><i class="bi bi-check-all me-1"></i>Fulfilled &amp; Verified</span>
+                    {{/if}}
+                    {{#if isRejected}}
+                    <span class="small text-danger fw-semibold"><i class="bi bi-x-octagon me-1"></i>{{InspectionNotes}}</span>
                     {{/if}}
                 </td>
             </tr>

@@ -207,6 +207,7 @@
                         {{#if isApproved}}<span class="badge bg-primary">Approved (Awaiting Dispatch)</span>{{/if}}
                         {{#if isShipped}}<span class="badge bg-info text-dark">Shipped (In Transit)</span>{{/if}}
                         {{#if isDelivered}}<span class="badge bg-success">Delivered on Site</span>{{/if}}
+                        {{#if isRejected}}<span class="badge bg-danger">Rejected (QC Failed)</span>{{/if}}
                     </td>
                     <td class="text-end pe-3">
                         <button class="btn btn-sm btn-outline-primary" hx-get="/orders/{{OrderID}}/items" hx-target="#main" hx-push-url="true">

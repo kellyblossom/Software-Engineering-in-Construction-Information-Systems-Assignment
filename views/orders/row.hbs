@@ -20,8 +20,22 @@
         {{#if isDraft}}<span class="badge bg-secondary">Draft</span>{{/if}}
         {{#if isPending}}<span class="badge bg-warning text-dark">Pending Quotes</span>{{/if}}
         {{#if isApproved}}<span class="badge bg-primary">Approved</span>{{/if}}
-        {{#if isShipped}}<span class="badge bg-info text-dark">Shipped</span>{{/if}}
-        {{#if isDelivered}}<span class="badge bg-success">Delivered</span>{{/if}}
+        {{#if isShipped}}
+            <span class="badge bg-info text-dark">Shipped</span>
+            {{#if hasCocq}}
+            <div class="small text-success mt-1"><i class="bi bi-patch-check-fill me-1"></i>CO/CQ: <code>{{COCQCertRef}}</code></div>
+            {{else}}
+            <div class="small text-danger mt-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Missing CO/CQ!</div>
+            {{/if}}
+        {{/if}}
+        {{#if isDelivered}}
+            <span class="badge bg-success">Delivered (QC Verified)</span>
+            {{#if hasCocq}}<div class="small text-muted mt-1"><code>{{COCQCertRef}}</code></div>{{/if}}
+        {{/if}}
+        {{#if isRejected}}
+            <span class="badge bg-danger">Rejected (QC Failed)</span>
+            {{#if InspectionNotes}}<div class="small text-danger mt-1">{{InspectionNotes}}</div>{{/if}}
+        {{/if}}
     </td>
     <td>
         <div class="d-flex flex-wrap gap-1">
@@ -45,8 +59,14 @@
             </button>
             {{/if}}
             {{#if isShipped}}
-            <button class="btn btn-sm btn-success fw-semibold" hx-post="/orders/{{OrderID}}/confirm-delivery" hx-target="#main">
-                <i class="bi bi-box2-heart-fill me-1"></i>Confirm Site Delivery
+            <button class="btn btn-sm btn-success fw-semibold" hx-post="/orders/{{OrderID}}/confirm-delivery" hx-target="#main" title="Verify CO/CQ & Accept Site Delivery">
+                <i class="bi bi-patch-check-fill me-1"></i>QC Pass &amp; Deliver
+            </button>
+            <button class="btn btn-sm btn-outline-danger fw-semibold"
+                    hx-post="/orders/{{OrderID}}/reject-delivery"
+                    hx-target="#main"
+                    hx-confirm="Reject delivery for Order #{{OrderID}} due to missing CO/CQ or substandard quality?">
+                <i class="bi bi-x-octagon me-1"></i>Reject QC
             </button>
             {{/if}}
             {{#if isAwarded}}
