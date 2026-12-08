@@ -70,26 +70,38 @@ function renderCompaniesPage(req, res, toastMsg = null, toastType = 'success') {
     queryCompaniesBatch(req, (err, batch) => {
         if (err) return sendToastError(res, err);
 
-        if (authUser && authUser.companyId) {
-            const profileSQL = `
-                SELECT c.*, p.PlanName, p.BillingCycle
-                FROM COMPANY_MVP c
-                LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
-                WHERE c.CompanyID = ?`;
-            app.connection.execute(profileSQL, [authUser.companyId], (pErr, pRows) => {
+        const countSQL = `
+            SELECT
+                SUM(CASE WHEN CompanyType = 'Contractor' THEN 1 ELSE 0 END) AS contractorCount,
+                SUM(CASE WHEN CompanyType = 'Supplier' THEN 1 ELSE 0 END) AS supplierCount
+            FROM COMPANY_MVP
+            WHERE CompanyID <> 999999999`;
+
+        app.connection.query(countSQL, (cErr, cRows) => {
+            const counts = (!cErr && cRows && cRows[0]) ? cRows[0] : { contractorCount: 0, supplierCount: 0 };
+            if (authUser && authUser.companyId) {
+                const profileSQL = `
+                    SELECT c.*, p.PlanName, p.BillingCycle
+                    FROM COMPANY_MVP c
+                    LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
+                    WHERE c.CompanyID = ?`;
+                app.connection.execute(profileSQL, [authUser.companyId], (pErr, pRows) => {
+                    renderWithToast(res, 'companies/index', {
+                        authUser,
+                        counts,
+                        myCompany: (!pErr && pRows && pRows[0]) ? decorateCompany(pRows[0]) : null,
+                        ...batch
+                    }, toastMsg, toastType);
+                });
+            } else {
                 renderWithToast(res, 'companies/index', {
                     authUser,
-                    myCompany: (!pErr && pRows && pRows[0]) ? decorateCompany(pRows[0]) : null,
+                    counts,
+                    myCompany: null,
                     ...batch
                 }, toastMsg, toastType);
-            });
-        } else {
-            renderWithToast(res, 'companies/index', {
-                authUser,
-                myCompany: null,
-                ...batch
-            }, toastMsg, toastType);
-        }
+            }
+        });
     });
 }
 
@@ -104,6 +116,30 @@ app.get('/list', (req, res) => {
         if (err) return sendToastError(res, err);
         const template = batch.page === 0 ? 'companies/list' : 'companies/moreRows';
         res.render(template, batch);
+    });
+});
+
+// 2b. Export Verified Partner Directory CSV (GET /companies/export.csv)
+app.get('/export.csv', (req, res) => {
+    const csvSQL = `
+        SELECT c.CompanyID, c.CompanyType, c.CompanyName, c.TaxCode,
+               COALESCE(c.Address, '') AS Address,
+               COALESCE(p.PlanName, 'Freemium') AS PlanName
+        FROM COMPANY_MVP c
+        LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
+        WHERE c.CompanyID <> 999999999
+        ORDER BY c.CompanyID ASC
+        LIMIT 600`;
+    app.connection.query(csvSQL, (err, rows) => {
+        if (err) return res.status(500).send('Failed to export partner companies CSV.');
+        const esc = (v) => `"${String(v !== null && v !== undefined ? v : '').replace(/"/g, '""')}"`;
+        const lines = ['CompanyID,CompanyType,CompanyName,TaxCode,Address,SubscriptionPlan'];
+        (rows || []).forEach((r) => {
+            lines.push([r.CompanyID, r.CompanyType, r.CompanyName, r.TaxCode, r.Address, r.PlanName].map(esc).join(','));
+        });
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', 'attachment; filename="buildsync-partner-companies.csv"');
+        res.send(lines.join('\r\n'));
     });
 });
 
