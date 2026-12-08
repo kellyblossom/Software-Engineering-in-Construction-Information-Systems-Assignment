@@ -20,6 +20,9 @@
                 <button class="btn btn-warning" hx-get="/supplier" hx-target="#main" hx-push-url="true">
                     <i class="bi bi-receipt me-1"></i>Supplier Bidding &amp; Dispatch (Story c)
                 </button>
+                <button class="btn btn-outline-primary" hx-get="/schedule" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-calendar2-check me-1"></i>Schedule Sync &amp; Booking
+                </button>
                 {{#unless authUser}}
                 <button class="btn btn-outline-dark" hx-get="/auth/login" hx-target="#main" hx-push-url="true">
                     <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Login / 1-Click Demo Role

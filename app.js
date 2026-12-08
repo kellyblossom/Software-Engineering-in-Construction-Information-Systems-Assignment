@@ -218,6 +218,10 @@ const banners = require('./routes/banners');
 banners.connection = connection;
 app.use('/banners', banners);
 
+const schedule = require('./routes/schedule');
+schedule.connection = connection;
+app.use('/schedule', schedule);
+
 app.listen(configs.port, function () {
     console.log(`Build-Sync Web Server listening on port ${configs.port}!`);
 });
