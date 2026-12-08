@@ -1,0 +1,83 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="mb-1"><i class="bi bi-calendar2-check-fill text-primary me-2"></i>Construction Schedule Sync &amp; Flight-Style Material Booking</h3>
+        <p class="text-muted small mb-0">Upload your project construction schedule (.csv), click any workday on the calendar strip, compare supplier fares like booking a flight, and book with optional Backup Supplier Insurance.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="/samples/taipei_tower_construction_schedule.csv" download>
+            <i class="bi bi-download me-1"></i>Download Sample Schedule CSV
+        </a>
+        <button type="button" class="btn btn-outline-dark btn-sm" hx-post="/schedule/load-sample" hx-target="#main">
+            <i class="bi bi-arrow-clockwise me-1"></i>Reset Demo Schedule
+        </button>
+    </div>
+</div>
+
+<!-- Step 1: Upload Project Construction Schedule (.csv) -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-primary fw-bold py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-cloud-arrow-up-fill me-1"></i>Step 1: Upload Construction Progress Schedule (.csv)</span>
+        <span class="badge bg-white text-dark">{{totalTasks}} Workdays &bull; {{bookedCount}} Booked &bull; {{pendingCount}} Pending</span>
+    </div>
+    <div class="card-body">
+        <form hx-post="/schedule/upload" hx-encoding="multipart/form-data" hx-target="#main" class="row g-2 align-items-end">
+            <div class="col-md-7">
+                <label class="form-label small text-muted mb-1">Select Construction Schedule CSV (<code>WorkDate, TaskCode, ConstructionTask, CategoryKeyword, MaterialKeyword, Quantity, LeadTimeDays, Priority</code>)</label>
+                <input type="file" name="scheduleFile" accept=".csv,text/csv" class="form-control" required>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold text-nowrap">
+                    <i class="bi bi-upload me-1"></i>Upload &amp; Sync Calendar
+                </button>
+            </div>
+            <div class="col-md-2">
+                <a class="btn btn-outline-secondary w-100 text-nowrap" href="/orders" hx-get="/orders" hx-target="#main" hx-push-url="true">
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>My RFQs
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Step 2: Flight-Booking Style Interactive Calendar Strip -->
+<div class="mb-2 d-flex justify-content-between align-items-center">
+    <h5 class="mb-0"><i class="bi bi-airplane-engines me-1 text-primary"></i>Step 2: Select a Construction Workday on the Schedule Calendar</h5>
+    <span class="small text-muted">Click any date tile to compare matching supplier offers &amp; lead times</span>
+</div>
+
+<div class="row row-cols-2 row-cols-sm-4 row-cols-lg-8 g-2 mb-4">
+    {{#each tasks}}
+    <div class="col">
+        <button type="button"
+                hx-get="/schedule/task/{{TaskID}}"
+                hx-target="#flight-booking-panel"
+                onclick="document.querySelectorAll('.schedule-date-tile').forEach(el => el.classList.remove('border-dark','border-2','bg-warning')); this.classList.add('border-dark','border-2','bg-warning');"
+                class="schedule-date-tile w-100 text-start p-2 rounded-3 border shadow-sm {{#if isSelected}}border-dark border-2 bg-warning{{else}}bg-white{{/if}}"
+                style="cursor: pointer; transition: all 0.15s ease;">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small fw-bold text-uppercase">{{monthShort}} {{dayNum}}</span>
+                {{#if isBooked}}
+                <span class="badge bg-success" title="Booked to Order #{{LinkedOrderID}}"><i class="bi bi-check-lg"></i></span>
+                {{else}}
+                {{#if isCritical}}
+                <span class="badge bg-danger">Crit</span>
+                {{else}}
+                <span class="badge bg-light text-dark border">{{weekday}}</span>
+                {{/if}}
+                {{/if}}
+            </div>
+            <div class="fw-bold small text-truncate" title="{{ConstructionTask}}">{{TaskCode}}</div>
+            <div class="text-muted text-truncate" style="font-size: 0.72rem;" title="{{ConstructionTask}}">{{ConstructionTask}}</div>
+            <div class="mt-1 pt-1 border-top d-flex justify-content-between align-items-center" style="font-size: 0.72rem;">
+                <span class="fw-semibold">Qty: {{Quantity}}</span>
+                <span class="text-primary">{{MaterialKeyword}}</span>
+            </div>
+        </button>
+    </div>
+    {{/each}}
+</div>
+
+<!-- Step 3: Flight-Style Supplier Material Options & Instant Booking Panel -->
+<div id="flight-booking-panel">
+    {{> schedule/dayPanel}}
+</div>

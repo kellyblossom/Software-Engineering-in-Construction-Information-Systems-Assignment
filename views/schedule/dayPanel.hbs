@@ -1,0 +1,83 @@
+{{#if selectedTask}}
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+        <div>
+            <span class="badge bg-warning me-2">{{selectedTask.TaskCode}}</span>
+            <strong class="fs-5">{{selectedTask.ConstructionTask}}</strong>
+            <div class="small opacity-75 mt-1">
+                <i class="bi bi-calendar-event me-1"></i>Site Need Date: <strong>{{selectedTask.WorkDate}}</strong> &bull;
+                <i class="bi bi-clock-history me-1"></i>Recommended Order-By Date: <strong>{{selectedTask.orderByDate}}</strong> ({{selectedTask.LeadTimeDays}}-day lead time) &bull;
+                Required Qty: <strong>{{selectedTask.Quantity}} units</strong> (Keyword: <code>{{selectedTask.MaterialKeyword}}</code>)
+            </div>
+        </div>
+        {{#if selectedTask.isBooked}}
+        <a class="btn btn-sm btn-warning fw-semibold" href="/orders/{{selectedTask.LinkedOrderID}}/items"
+           hx-get="/orders/{{selectedTask.LinkedOrderID}}/items" hx-target="#main" hx-push-url="true">
+            <i class="bi bi-check2-circle me-1"></i>Booked &rarr; Inspect RFQ #{{selectedTask.LinkedOrderID}}
+        </a>
+        {{else}}
+        <span class="badge bg-info px-3 py-2">Awaiting Material Booking</span>
+        {{/if}}
+    </div>
+
+    <div class="card-body">
+        <div class="small text-muted mb-3">
+            <i class="bi bi-airplane me-1"></i>
+            <strong>Flight-Booking Mode:</strong> Compare matching verified suppliers below. Toggle <em>Standby Backup Supplier Insurance</em> (like flight insurance) to automatically attach a <code>BACKUP_PLAN_FUTURE</code> contingency guarantee.
+        </div>
+
+        <div class="d-flex flex-column gap-3">
+            {{#each options}}
+            <div class="p-3 rounded-3 border {{#if isBestFare}}border-primary bg-light{{else}}bg-white{{/if}} shadow-sm">
+                <form hx-post="/schedule/book" hx-target="#main" class="row g-3 align-items-center">
+                    <input type="hidden" name="TaskID" value="{{TaskID}}">
+                    <input type="hidden" name="MaterialID" value="{{MaterialID}}">
+
+                    <div class="col-lg-5">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            {{#if isBestFare}}
+                            <span class="badge bg-primary"><i class="bi bi-star-fill me-1"></i>{{tierTag}}</span>
+                            {{else}}
+                            {{#if isExpress}}
+                            <span class="badge bg-warning"><i class="bi bi-lightning-fill me-1"></i>{{tierTag}}</span>
+                            {{else}}
+                            <span class="badge bg-secondary">{{tierTag}}</span>
+                            {{/if}}
+                            {{/if}}
+                            <span class="badge bg-white text-dark border">{{CategoryName}}</span>
+                        </div>
+                        <div class="fw-bold">{{MaterialName}}</div>
+                        <div class="small text-muted">
+                            <i class="bi bi-shop me-1"></i>Supplier: <strong>{{SupplierName}}</strong> &bull;
+                            <i class="bi bi-truck me-1"></i>Est. Lead Time: <strong>{{EstimatedLeadDays}} day(s)</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3">
+                        <div class="small text-muted">Unit Price: <strong>${{BasePrice}}</strong> &times; {{Quantity}}</div>
+                        <div class="fs-4 fw-bold text-success">${{EstimatedTotal}}</div>
+                        <div class="form-check mt-1">
+                            <input class="form-check-input" type="checkbox" name="includeBackup" value="1" id="bk_{{TaskID}}_{{MaterialID}}" {{#if isBestFare}}checked{{/if}}>
+                            <label class="form-check-label small" for="bk_{{TaskID}}_{{MaterialID}}">
+                                <i class="bi bi-shield-check text-primary"></i> Add Backup Insurance (+${{BackupInsuranceFee}})
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 text-lg-end">
+                        <button type="submit" class="btn {{#if isBestFare}}btn-primary{{else}}btn-outline-primary{{/if}} px-4 fw-semibold">
+                            <i class="bi bi-bag-check-fill me-1"></i>Select &amp; Book RFQ for {{WorkDate}}
+                        </button>
+                    </div>
+                </form>
+            </div>
+            {{/each}}
+            {{#unless options}}
+            <div class="text-center text-muted py-4">No matching catalog materials found for this task.</div>
+            {{/unless}}
+        </div>
+    </div>
+</div>
+{{else}}
+<div class="alert alert-secondary text-center">Upload a construction schedule CSV above or click "Reset Demo Schedule" to start booking materials by workday!</div>
+{{/if}}
