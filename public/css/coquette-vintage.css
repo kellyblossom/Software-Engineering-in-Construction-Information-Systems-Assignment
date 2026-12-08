@@ -79,7 +79,8 @@ h1, h2, h3, h4, h5, .navbar-brand, .display-6 {
 
 .marketplace-header nav a {
     color: #f6efe7 !important;
-    padding: 0.2rem 0.45rem;
+    padding: 0.15rem 0.25rem;
+    font-size: 0.84rem;
     border-radius: 999px;
     transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -109,6 +110,10 @@ h1, h2, h3, h4, h5, .navbar-brand, .display-6 {
 }
 
 /* Hero & Promo Cards — Soft Vintage Botanical Matte Palette */
+.marketplace-featured-row {
+    height: 286px !important;
+}
+
 .marketplace-hero {
     background: linear-gradient(118deg, #344e40 0%, #486957 58%, #779482 100%) !important;
     border-radius: 20px !important;
