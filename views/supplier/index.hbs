@@ -177,7 +177,8 @@
                     {{#if isPending}}
                     <button class="btn btn-sm btn-danger"
                             hx-delete="/supplier/quote/{{QuoteID}}"
-                            hx-target="closest tr" hx-swap="outerHTML">
+                            hx-target="closest tr" hx-swap="outerHTML"
+                            hx-confirm="Withdraw pending Quotation #{{QuoteID}}?">
                         <i class="bi bi-trash3-fill me-1"></i>Withdraw
                     </button>
                     {{else}}
