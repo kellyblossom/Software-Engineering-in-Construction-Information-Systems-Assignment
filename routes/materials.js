@@ -75,6 +75,14 @@ function queryMaterialsBatch(req, callback) {
     const keywordParam = keywordRaw ? `%${keywordRaw}%` : '%';
     const categoryID = (req.query.categoryID || '').trim();
     const supplierID = (req.query.supplierID || '').trim();
+    const sortMap = {
+        newest: 'm.MaterialID DESC',
+        price_asc: 'm.BasePrice ASC, m.MaterialID DESC',
+        price_desc: 'm.BasePrice DESC, m.MaterialID DESC',
+        name_asc: 'm.MaterialName ASC, m.MaterialID DESC'
+    };
+    const sortKey = sortMap[req.query.sort] ? req.query.sort : 'newest';
+    const orderByClause = sortMap[sortKey];
     const page = Math.max(parseInt(req.query.page, 10) || 0, 0);
     const offset = page * PAGE_SIZE;
 
@@ -99,7 +107,7 @@ function queryMaterialsBatch(req, callback) {
         LEFT JOIN CATEGORY_PHASE2 c ON m.CategoryID = c.CategoryID
         LEFT JOIN COMPANY_MVP s ON m.SupplierID = s.CompanyID
         WHERE m.MaterialName LIKE ? ${catFilter} ${supFilter}
-        ORDER BY m.MaterialID DESC
+        ORDER BY ${orderByClause}
         LIMIT ${PAGE_SIZE} OFFSET ${offset}`;
 
     app.connection.execute(SQL, params, (err, rows) => {
@@ -108,6 +116,7 @@ function queryMaterialsBatch(req, callback) {
         if (keywordRaw) qs.set('keyword', keywordRaw);
         if (categoryID) qs.set('categoryID', categoryID);
         if (supplierID) qs.set('supplierID', supplierID);
+        if (sortKey !== 'newest') qs.set('sort', sortKey);
         qs.set('page', String(page + 1));
 
         callback(null, {
@@ -115,6 +124,10 @@ function queryMaterialsBatch(req, callback) {
             keyword: keywordRaw,
             selectedCategoryID: categoryID,
             selectedSupplierID: supplierID,
+            sortKey,
+            sortPriceAsc: sortKey === 'price_asc',
+            sortPriceDesc: sortKey === 'price_desc',
+            sortNameAsc: sortKey === 'name_asc',
             page,
             more: (rows || []).length === PAGE_SIZE,
             nextPage: `/materials/list?${qs.toString()}`
