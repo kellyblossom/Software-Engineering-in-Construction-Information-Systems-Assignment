@@ -58,39 +58,64 @@ function renderSupplierWorkspace(req, res, toastMsg = null, toastType = 'success
         ORDER BY o.OrderID DESC
         LIMIT 20`;
 
+    const analyticsWhere = mineOnly ? 'WHERE SupplierID = ?' : '';
+    const analyticsParams = mineOnly ? [authUser.companyId] : [];
+    const analyticsSQL = `
+        SELECT
+            COUNT(*) AS totalBids,
+            SUM(CASE WHEN Status = 'Accepted' THEN 1 ELSE 0 END) AS wonBids,
+            ROUND(COALESCE(SUM(CASE WHEN Status = 'Accepted' THEN QuotedTotal ELSE 0 END), 0), 2) AS awardedRevenue
+        FROM QUOTE_MVP
+        ${analyticsWhere}`;
+
     app.connection.query(openOrdersSQL, (err, receivedOrders) => {
         if (err) return sendToastError(res, err);
         app.connection.query("SELECT CompanyID, CompanyName FROM COMPANY_MVP WHERE CompanyType='Supplier' AND CompanyID <> 999999999 ORDER BY CompanyID ASC LIMIT 100", (err2, suppliers) => {
             app.connection.execute(quotesSQL, quoteParams, (err3, rawQuotes) => {
                 app.connection.execute(fulfillmentSQL, fulfillmentParams, (err4, awardedOrders) => {
-                    const suppliersWithSelected = (suppliers || []).map((s) => ({
-                        ...s,
-                        isCurrentAuth: Boolean(authUser && authUser.isSupplier && authUser.companyId === s.CompanyID)
-                    }));
+                    app.connection.execute(analyticsSQL, analyticsParams, (err5, statRows) => {
+                        const suppliersWithSelected = (suppliers || []).map((s) => ({
+                            ...s,
+                            isCurrentAuth: Boolean(authUser && authUser.isSupplier && authUser.companyId === s.CompanyID)
+                        }));
 
-                    const quotes = (rawQuotes || []).map((q) => ({
-                        ...q,
-                        isPending: q.Status === 'Pending' && q.OrderStatus === 'Pending',
-                        isAccepted: q.Status === 'Accepted',
-                        isRejected: q.Status === 'Rejected',
-                        hasLineItems: q.LineItemCount > 0
-                    }));
+                        const quotes = (rawQuotes || []).map((q) => ({
+                            ...q,
+                            isPending: q.Status === 'Pending' && q.OrderStatus === 'Pending',
+                            isAccepted: q.Status === 'Accepted',
+                            isRejected: q.Status === 'Rejected',
+                            hasLineItems: q.LineItemCount > 0
+                        }));
 
-                    const fulfillments = (awardedOrders || []).map((f) => ({
-                        ...f,
-                        isApproved: f.OrderStatus === 'Approved',
-                        isShipped: f.OrderStatus === 'Shipped',
-                        isDelivered: f.OrderStatus === 'Delivered'
-                    }));
+                        const fulfillments = (awardedOrders || []).map((f) => ({
+                            ...f,
+                            isApproved: f.OrderStatus === 'Approved',
+                            isShipped: f.OrderStatus === 'Shipped',
+                            isDelivered: f.OrderStatus === 'Delivered'
+                        }));
 
-                    renderWithToast(res, 'supplier/index', {
-                        authUser,
-                        mineOnly,
-                        receivedOrders: receivedOrders || [],
-                        suppliers: suppliersWithSelected,
-                        quotes,
-                        fulfillments
-                    }, toastMsg, toastType);
+                        const st = (!err5 && statRows && statRows[0]) ? statRows[0] : {};
+                        const totalBids = Number(st.totalBids || 0);
+                        const wonBids = Number(st.wonBids || 0);
+                        const winRate = totalBids > 0 ? ((wonBids / totalBids) * 100).toFixed(1) : '0.0';
+                        const analytics = {
+                            openRfqCount: (receivedOrders || []).length,
+                            totalBids,
+                            wonBids,
+                            winRate,
+                            awardedRevenue: Number(st.awardedRevenue || 0).toFixed(2)
+                        };
+
+                        renderWithToast(res, 'supplier/index', {
+                            authUser,
+                            mineOnly,
+                            analytics,
+                            receivedOrders: receivedOrders || [],
+                            suppliers: suppliersWithSelected,
+                            quotes,
+                            fulfillments
+                        }, toastMsg, toastType);
+                    });
                 });
             });
         });

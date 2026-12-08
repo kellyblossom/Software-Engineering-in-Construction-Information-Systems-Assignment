@@ -1,6 +1,6 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <h3 class="mb-0"><i class="bi bi-truck text-warning me-2"></i>Supplier Workspace: Open RFQs, Bidding &amp; Dispatch (Story c)</h3>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
         {{#if authUser.isSupplier}}
         <span class="badge bg-warning text-dark px-3 py-2">
             <i class="bi bi-shop me-1"></i>Active Supplier: {{authUser.companyName}}
@@ -10,6 +10,37 @@
             <i class="bi bi-funnel me-1"></i>My Quotes &amp; Orders Only
         </button>
         {{/if}}
+        <a class="btn btn-sm btn-outline-primary" href="/backup" hx-get="/backup" hx-target="#main" hx-push-url="true">
+            <i class="bi bi-shield-check me-1"></i>Backup Requests (BS5)
+        </a>
+    </div>
+</div>
+
+<!-- Supplier Bid Performance & Revenue Analytics -->
+<div class="row g-2 mb-4 text-center">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm py-2 px-3 bg-white">
+            <div class="small text-muted">Open RFQs Available</div>
+            <div class="fs-5 fw-bold text-primary">{{analytics.openRfqCount}}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm py-2 px-3 bg-white">
+            <div class="small text-muted">Submitted Quotations</div>
+            <div class="fs-5 fw-bold text-dark">{{analytics.totalBids}}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm py-2 px-3 bg-white">
+            <div class="small text-muted">Won Contracts (Win Rate)</div>
+            <div class="fs-5 fw-bold text-warning">{{analytics.wonBids}} ({{analytics.winRate}}%)</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm py-2 px-3 bg-white">
+            <div class="small text-muted">Awarded Revenue</div>
+            <div class="fs-5 fw-bold text-success">${{analytics.awardedRevenue}}</div>
+        </div>
     </div>
 </div>
 
