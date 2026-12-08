@@ -60,12 +60,13 @@ function decorateOrderFlags(orders) {
         isPending: o.Status === 'Pending',
         isApproved: o.Status === 'Approved',
         isShipped: o.Status === 'Shipped',
-        isDelivered: o.Status === 'Delivered'
+        isDelivered: o.Status === 'Delivered',
+        isRejected: o.Status === 'Rejected'
     }));
 }
 
 function loadDashboardViewData(req, callback) {
-    const validStatuses = ['Draft', 'Pending', 'Approved', 'Shipped', 'Delivered'];
+    const validStatuses = ['Draft', 'Pending', 'Approved', 'Shipped', 'Delivered', 'Rejected'];
     const statusFilter = validStatuses.includes(req.query.status) ? req.query.status : '';
 
     const statsSQL = `

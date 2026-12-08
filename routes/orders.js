@@ -18,13 +18,15 @@ function decorateOrder(o) {
         isApproved: o.Status === 'Approved',
         isShipped: o.Status === 'Shipped',
         isDelivered: o.Status === 'Delivered',
+        isRejected: o.Status === 'Rejected',
+        hasCocq: Boolean(o.COCQCertRef),
         isAwarded
     };
 }
 
 function renderOrders(req, res, toastMsg = null, toastType = 'success') {
     const authUser = getAuthUser(req);
-    const validStatuses = ['Draft', 'Pending', 'Approved', 'Shipped', 'Delivered'];
+    const validStatuses = ['Draft', 'Pending', 'Approved', 'Shipped', 'Delivered', 'Rejected'];
     const statusFilter = validStatuses.includes(req.query.status) ? req.query.status : '';
     const mineOnly = req.query.mine === '1' && authUser && authUser.isContractor;
 
@@ -42,6 +44,7 @@ function renderOrders(req, res, toastMsg = null, toastType = 'success') {
 
     const orderSQL = `
         SELECT o.OrderID, o.ContractorID, o.OrderDate, o.Status,
+               o.COCQCertRef, o.QualityStatus, o.InspectionNotes,
                c.CompanyName AS ContractorName,
                (SELECT COUNT(*) FROM ORDER_ITEM_MVP oi WHERE oi.OrderID = o.OrderID) AS ItemCount,
                COALESCE((SELECT SUM(oi.Quantity * oi.UnitPrice) FROM ORDER_ITEM_MVP oi WHERE oi.OrderID = o.OrderID), 0) AS EstimatedTotal
@@ -140,6 +143,7 @@ function renderOrders(req, res, toastMsg = null, toastType = 'success') {
                         filterApproved: activeStatus === 'Approved',
                         filterShipped: activeStatus === 'Shipped',
                         filterDelivered: activeStatus === 'Delivered',
+                        filterRejected: activeStatus === 'Rejected',
                         orders: (orders || []).map(decorateOrder),
                         contractors: contractorsWithSelected,
                         quotes
@@ -476,16 +480,39 @@ app.get('/quote-details/:quoteID', (req, res) => {
     });
 });
 
-// 8. Delivery Tracking (D2): Contractor confirms site delivery ('Shipped' -> 'Delivered')
+// 8. Delivery Tracking & Quality Compliance Gate (D2 + Proposal §2/§3/§6): Verify CO/CQ before 'Shipped' -> 'Delivered'
 app.post('/:id/confirm-delivery', (req, res) => {
     const orderId = req.params.id;
-    const SQL = "UPDATE ORDER_MVP SET Status = 'Delivered' WHERE OrderID = ? AND Status = 'Shipped'";
-    app.connection.execute(SQL, [orderId], (err, result) => {
-        if (err) return sendToastError(res, err);
-        if (result.affectedRows === 0) {
+    app.connection.execute("SELECT Status, COCQCertRef FROM ORDER_MVP WHERE OrderID = ?", [orderId], (sErr, rows) => {
+        if (sErr || !rows || rows.length === 0) return sendToastError(res, sErr || 'Order not found.');
+        if (rows[0].Status !== 'Shipped') {
             return sendToastError(res, 'Only Shipped orders can be confirmed as Delivered.');
         }
-        renderOrders(req, res, `Order #${orderId} confirmed as Delivered on construction site!`);
+        if (!rows[0].COCQCertRef) {
+            return sendToastError(
+                res,
+                `Quality Compliance Gate Blocked: Order #${orderId} is missing CO/CQ Certificate! Click "Reject QC" to reject non-compliant delivery.`
+            );
+        }
+        const SQL = "UPDATE ORDER_MVP SET Status = 'Delivered', QualityStatus = 'Verified', InspectionNotes = 'CO/CQ Verified & Accepted on Site' WHERE OrderID = ? AND Status = 'Shipped'";
+        app.connection.execute(SQL, [orderId], (err) => {
+            if (err) return sendToastError(res, err);
+            renderOrders(req, res, `Order #${orderId} passed CO/CQ Inspection (${rows[0].COCQCertRef}) and confirmed as Delivered!`);
+        });
+    });
+});
+
+// 8b. Materials Engineer Rejects Substandard / Non-Compliant Delivery ('Shipped' -> 'Rejected', UML Materials Engineer)
+app.post('/:id/reject-delivery', (req, res) => {
+    const orderId = req.params.id;
+    const reason = (req.body.InspectionNotes || 'Missing CO/CQ tensile test certificate or damaged batch').trim().slice(0, 240);
+    const SQL = "UPDATE ORDER_MVP SET Status = 'Rejected', QualityStatus = 'Rejected', InspectionNotes = ? WHERE OrderID = ? AND Status = 'Shipped'";
+    app.connection.execute(SQL, [reason, orderId], (err, result) => {
+        if (err) return sendToastError(res, err);
+        if (result.affectedRows === 0) {
+            return sendToastError(res, 'Only Shipped deliveries can be rejected at Incoming Quality Inspection.');
+        }
+        renderOrders(req, res, `Rejected non-compliant delivery for Order #${orderId} (${reason}).`, 'warning');
     });
 });
 

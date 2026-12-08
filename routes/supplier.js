@@ -48,6 +48,7 @@ function renderSupplierWorkspace(req, res, toastMsg = null, toastType = 'success
 
     const fulfillmentSQL = `
         SELECT o.OrderID, o.OrderDate, o.Status AS OrderStatus,
+               o.COCQCertRef, o.QualityStatus, o.InspectionNotes,
                c.CompanyName AS ContractorName,
                s.CompanyName AS SupplierName,
                q.QuoteID, ROUND(q.QuotedTotal, 2) AS QuotedTotal
@@ -55,7 +56,7 @@ function renderSupplierWorkspace(req, res, toastMsg = null, toastType = 'success
         JOIN ORDER_MVP o ON q.OrderID = o.OrderID
         LEFT JOIN COMPANY_MVP c ON o.ContractorID = c.CompanyID
         LEFT JOIN COMPANY_MVP s ON q.SupplierID = s.CompanyID
-        WHERE q.Status = 'Accepted' AND o.Status IN ('Approved', 'Shipped', 'Delivered') ${fulfillmentWhere}
+        WHERE q.Status = 'Accepted' AND o.Status IN ('Approved', 'Shipped', 'Delivered', 'Rejected') ${fulfillmentWhere}
         ORDER BY o.OrderID DESC
         LIMIT 20`;
 
@@ -92,7 +93,8 @@ function renderSupplierWorkspace(req, res, toastMsg = null, toastType = 'success
                             ...f,
                             isApproved: f.OrderStatus === 'Approved',
                             isShipped: f.OrderStatus === 'Shipped',
-                            isDelivered: f.OrderStatus === 'Delivered'
+                            isDelivered: f.OrderStatus === 'Delivered',
+                            isRejected: f.OrderStatus === 'Rejected'
                         }));
 
                         const st = (!err5 && statRows && statRows[0]) ? statRows[0] : {};
@@ -368,16 +370,19 @@ function handleDeleteQuote(req, res, swapEmptyRow) {
 app.delete('/quote/:id', (req, res) => handleDeleteQuote(req, res, true));
 app.post('/quote/delete/:id', (req, res) => handleDeleteQuote(req, res, false));
 
-// 6. Delivery Fulfillment (D2): Supplier dispatches shipment ('Approved' -> 'Shipped')
+// 6. Delivery Fulfillment (D2 + Proposal Quality Gate): Supplier dispatches shipment with CO/CQ Certificate ('Approved' -> 'Shipped')
 app.post('/orders/:orderID/ship', (req, res) => {
     const orderID = req.params.orderID;
-    const SQL = "UPDATE ORDER_MVP SET Status = 'Shipped' WHERE OrderID = ? AND Status = 'Approved'";
-    app.connection.execute(SQL, [orderID], (err, result) => {
+    const cocqRef = (req.body.COCQCertRef || '').trim().slice(0, 120) || null;
+    const qcStatus = cocqRef ? 'CO/CQ Attached' : 'Missing CO/CQ';
+    const SQL = "UPDATE ORDER_MVP SET Status = 'Shipped', COCQCertRef = ?, QualityStatus = ? WHERE OrderID = ? AND Status = 'Approved'";
+    app.connection.execute(SQL, [cocqRef, qcStatus, orderID], (err, result) => {
         if (err) return sendToastError(res, err);
         if (result.affectedRows === 0) {
             return sendToastError(res, 'Order must be in Approved status to dispatch shipment.');
         }
-        renderSupplierWorkspace(req, res, `Dispatched shipment for Order #${orderID}! Status is now 'Shipped' (awaiting contractor site confirmation).`);
+        const certNote = cocqRef ? ` with CO/CQ Cert "${cocqRef}"` : ' (WARNING: No CO/CQ Cert attached — subject to QC Gate!)';
+        renderSupplierWorkspace(req, res, `Dispatched shipment for Order #${orderID}${certNote}!`, cocqRef ? 'success' : 'warning');
     });
 });
 
