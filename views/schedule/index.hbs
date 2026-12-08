@@ -39,42 +39,120 @@
     </div>
 </div>
 
-<!-- Step 2: Flight-Booking Style Interactive Calendar Strip -->
-<div class="mb-2 d-flex justify-content-between align-items-center">
-    <h5 class="mb-0"><i class="bi bi-airplane-engines me-1 text-primary"></i>Step 2: Select a Construction Workday on the Schedule Calendar</h5>
-    <span class="small text-muted">Click any date tile to compare matching supplier offers &amp; lead times</span>
+<!-- Step 2: Flight-Booking Price Stats + Fare Graph + Full Monthly Calendar Grid -->
+<div class="row g-2 mb-3 text-center">
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm py-2 px-3 bg-white h-100">
+            <div class="small text-muted"><i class="bi bi-wallet2 me-1"></i>Total Est. Budget (Lowest Fares)</div>
+            <div class="fs-4 fw-bold text-primary">${{priceStats.totalBudget}}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm py-2 px-3 bg-white h-100">
+            <div class="small text-muted"><i class="bi bi-tag-fill text-success me-1"></i>Cheapest Workday Fare</div>
+            <div class="fs-5 fw-bold text-success">{{priceStats.cheapestLabel}}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm py-2 px-3 bg-white h-100">
+            <div class="small text-muted"><i class="bi bi-graph-up-arrow text-danger me-1"></i>Peak Material Spend Day</div>
+            <div class="fs-5 fw-bold text-danger">{{priceStats.peakLabel}}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm py-2 px-3 bg-white h-100">
+            <div class="small text-muted"><i class="bi bi-bar-chart-line me-1"></i>Avg. Cost / Workday</div>
+            <div class="fs-4 fw-bold">${{priceStats.avgDailyCost}}</div>
+        </div>
+    </div>
 </div>
 
-<div class="row row-cols-2 row-cols-sm-4 row-cols-lg-8 g-2 mb-4">
-    {{#each tasks}}
-    <div class="col">
-        <button type="button"
-                hx-get="/schedule/task/{{TaskID}}"
-                hx-target="#flight-booking-panel"
-                onclick="document.querySelectorAll('.schedule-date-tile').forEach(el => el.classList.remove('border-dark','border-2','bg-warning')); this.classList.add('border-dark','border-2','bg-warning');"
-                class="schedule-date-tile w-100 text-start p-2 rounded-3 border shadow-sm {{#if isSelected}}border-dark border-2 bg-warning{{else}}bg-white{{/if}}"
-                style="cursor: pointer; transition: all 0.15s ease;">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="small fw-bold text-uppercase">{{monthShort}} {{dayNum}}</span>
-                {{#if isBooked}}
-                <span class="badge bg-success" title="Booked to Order #{{LinkedOrderID}}"><i class="bi bi-check-lg"></i></span>
-                {{else}}
-                {{#if isCritical}}
-                <span class="badge bg-danger">Crit</span>
-                {{else}}
-                <span class="badge bg-light text-dark border">{{weekday}}</span>
-                {{/if}}
-                {{/if}}
-            </div>
-            <div class="fw-bold small text-truncate" title="{{ConstructionTask}}">{{TaskCode}}</div>
-            <div class="text-muted text-truncate" style="font-size: 0.72rem;" title="{{ConstructionTask}}">{{ConstructionTask}}</div>
-            <div class="mt-1 pt-1 border-top d-flex justify-content-between align-items-center" style="font-size: 0.72rem;">
-                <span class="fw-semibold">Qty: {{Quantity}}</span>
-                <span class="text-primary">{{MaterialKeyword}}</span>
-            </div>
-        </button>
+<!-- Flight-Style Price Graph (Clickable Daily Cost Bars) -->
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-bold small"><i class="bi bi-bar-chart-fill text-primary me-1"></i>Flight-Style Fare Graph by Construction Workday</span>
+        <div class="d-flex flex-wrap gap-2 small">
+            <span class="badge" style="background:#d6f5eb;color:#1b5e4d;">&#9679; Low Fare</span>
+            <span class="badge" style="background:#fdf3d7;color:#7a5d17;">&#9679; Mid Fare</span>
+            <span class="badge" style="background:#f9dfe7;color:#8c364f;">&#9679; Peak Spend</span>
+        </div>
     </div>
-    {{/each}}
+    <div class="card-body py-3">
+        <div class="d-flex align-items-end justify-content-between gap-2" style="height: 112px;">
+            {{#each tasks}}
+            <button type="button"
+                    hx-get="/schedule/task/{{TaskID}}"
+                    hx-target="#flight-booking-panel"
+                    class="border-0 bg-transparent p-0 flex-fill d-flex flex-column align-items-center justify-content-end h-100"
+                    style="cursor: pointer;"
+                    title="{{WorkDate}} — {{ConstructionTask}} (From ${{lowestTotalShort}})">
+                <span class="fw-bold" style="font-size: 0.7rem; color:#1e4a41;">${{lowestTotalShort}}</span>
+                <div class="w-100 rounded-top mt-1"
+                     style="max-width: 54px; height: {{barHeightPct}}%; min-height: 16px; transition: opacity 0.15s ease;
+                            background: {{#if isLowFare}}#8fd9c4{{else}}{{#if isMidFare}}#f3d69b{{else}}#f2c6d4{{/if}}{{/if}};
+                            border: 1px solid rgba(30,74,65,0.18);"></div>
+                <span class="small text-muted mt-1" style="font-size: 0.7rem;">{{monthShort}} {{dayNum}}</span>
+            </button>
+            {{/each}}
+        </div>
+    </div>
+</div>
+
+<!-- Real Monthly Flight-Booking Price Calendar Grid -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-primary py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-bold"><i class="bi bi-airplane-engines me-1"></i>Step 2: {{calendar.monthLabel}} — Click Any Priced Workday to Book Materials</span>
+        <span class="small fw-semibold">Showing lowest available supplier total per workday</span>
+    </div>
+    <div class="card-body p-2 table-responsive">
+        <table class="table table-bordered align-middle text-center mb-0" style="table-layout: fixed;">
+            <thead class="table-light">
+                <tr class="small text-uppercase">
+                    <th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each calendar.weeks}}
+                <tr>
+                    {{#each this}}
+                    <td class="p-1 align-top" style="height: 86px; background: {{#if isEmpty}}#f6fbf9{{else}}{{#if hasTask}}#ffffff{{else}}#fafdfb{{/if}}{{/if}};">
+                        {{#unless isEmpty}}
+                            {{#if hasTask}}
+                            <button type="button"
+                                    hx-get="/schedule/task/{{task.TaskID}}"
+                                    hx-target="#flight-booking-panel"
+                                    onclick="document.querySelectorAll('.cal-price-tile').forEach(el => el.classList.remove('border-dark','border-2','shadow')); this.classList.add('border-dark','border-2','shadow');"
+                                    class="cal-price-tile w-100 h-100 text-start p-1 px-2 rounded-3 border d-flex flex-column justify-content-between {{#if task.isSelected}}border-dark border-2 shadow{{/if}}"
+                                    style="cursor: pointer; background: {{#if task.isLowFare}}#e6f8f2{{else}}{{#if task.isMidFare}}#fef8e7{{else}}#fdf0f4{{/if}}{{/if}};">
+                                <div class="d-flex justify-content-between align-items-center w-100">
+                                    <span class="fw-bold small">{{dayNum}}</span>
+                                    {{#if task.isBooked}}
+                                    <span class="badge bg-success" style="font-size: 0.62rem;">&#10003; Booked</span>
+                                    {{else}}
+                                    <span class="badge bg-white text-dark border" style="font-size: 0.62rem;">{{task.TaskCode}}</span>
+                                    {{/if}}
+                                </div>
+                                <div class="fw-bold" style="font-size: 0.92rem; color: {{#if task.isLowFare}}#196150{{else}}{{#if task.isMidFare}}#7c5b14{{else}}#8c334c{{/if}}{{/if}};">
+                                    ${{task.lowestTotalShort}}
+                                </div>
+                                <div class="text-truncate text-muted" style="font-size: 0.66rem;" title="{{task.ConstructionTask}}">
+                                    {{task.MaterialKeyword}} &middot; {{task.Quantity}}u
+                                </div>
+                            </button>
+                            {{else}}
+                            <div class="d-flex flex-column justify-content-between h-100 p-1 text-muted">
+                                <div class="text-start small">{{dayNum}}</div>
+                                <div class="small opacity-50">&mdash;</div>
+                            </div>
+                            {{/if}}
+                        {{/unless}}
+                    </td>
+                    {{/each}}
+                </tr>
+                {{/each}}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <!-- Step 3: Flight-Style Supplier Material Options & Instant Booking Panel -->

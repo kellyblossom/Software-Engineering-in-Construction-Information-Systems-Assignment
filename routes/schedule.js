@@ -162,6 +162,73 @@ function loadFlightOptionsForTask(task, callback) {
     });
 }
 
+function computeTaskLowestPrice(task, callback) {
+    const matLike = `%${task.MaterialKeyword || ''}%`;
+    const catLike = task.CategoryKeyword ? `%${task.CategoryKeyword}%` : '%__NONE__%';
+    const SQL = `
+        SELECT MIN(m.BasePrice) AS minPrice, COUNT(*) AS offerCount
+        FROM MATERIAL_MVP m
+        LEFT JOIN CATEGORY_PHASE2 c ON m.CategoryID = c.CategoryID
+        WHERE (m.MaterialName LIKE ? OR c.CategoryName LIKE ?) AND m.BasePrice > 0`;
+    app.connection.execute(SQL, [matLike, catLike], (err, rows) => {
+        if (!err && rows && rows[0] && rows[0].minPrice !== null) {
+            return callback(parseFloat(rows[0].minPrice) || 0, Number(rows[0].offerCount) || 1);
+        }
+        app.connection.query("SELECT MIN(BasePrice) AS minPrice FROM MATERIAL_MVP WHERE BasePrice > 0", (fErr, fRows) => {
+            const p = (!fErr && fRows && fRows[0] && fRows[0].minPrice !== null) ? parseFloat(fRows[0].minPrice) : 25;
+            callback(p, 1);
+        });
+    });
+}
+
+function buildMonthlyCalendar(enrichedTasks) {
+    const refDateStr = (enrichedTasks && enrichedTasks[0] && enrichedTasks[0].WorkDate)
+        ? String(enrichedTasks[0].WorkDate).slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+    const parts = refDateStr.split('-').map((n) => parseInt(n, 10));
+    const year = parts[0] || 2026;
+    const monthIdx = (parts[1] || 12) - 1;
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const monthLabel = `${monthNames[monthIdx]} ${year}`;
+
+    const taskByDate = {};
+    (enrichedTasks || []).forEach((t) => {
+        const key = String(t.WorkDate).slice(0, 10);
+        if (!taskByDate[key]) taskByDate[key] = t;
+    });
+
+    const firstDay = new Date(Date.UTC(year, monthIdx, 1));
+    const startWeekday = firstDay.getUTCDay(); // 0=Sun..6=Sat
+    const daysInMonth = new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
+
+    const weeks = [];
+    let currentWeek = [];
+    for (let i = 0; i < startWeekday; i++) {
+        currentWeek.push({ isEmpty: true });
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const task = taskByDate[iso] || null;
+        currentWeek.push({
+            isEmpty: false,
+            dayNum: day,
+            isoDate: iso,
+            hasTask: Boolean(task),
+            task
+        });
+        if (currentWeek.length === 7) {
+            weeks.push(currentWeek);
+            currentWeek = [];
+        }
+    }
+    if (currentWeek.length > 0) {
+        while (currentWeek.length < 7) currentWeek.push({ isEmpty: true });
+        weeks.push(currentWeek);
+    }
+
+    return { monthLabel, weeks };
+}
+
 function renderSchedulePage(req, res, selectedTaskIdParam = null, toastMsg = null, toastType = 'success') {
     const authUser = getAuthUser(req);
     const SQL = `
@@ -181,22 +248,77 @@ function renderSchedulePage(req, res, selectedTaskIdParam = null, toastMsg = nul
             chosen = list.find((t) => !t.LinkedOrderID) || list[0] || null;
         }
         const selectedId = chosen ? chosen.TaskID : null;
-        const tasks = list.map((t) => decorateTask(t, selectedId));
-        const selectedTask = chosen ? decorateTask(chosen, selectedId) : null;
-        const bookedCount = tasks.filter((t) => t.isBooked).length;
 
-        loadFlightOptionsForTask(selectedTask, (oErr, options) => {
-            if (oErr) return sendToastError(res, oErr);
-            renderWithToast(res, 'schedule/index', {
-                authUser,
-                tasks,
-                selectedTask,
-                options,
-                totalTasks: tasks.length,
-                bookedCount,
-                pendingCount: tasks.length - bookedCount
-            }, toastMsg, toastType);
-        });
+        // Compute lowest available supplier fare per workday (Google Flights / Skyscanner style!)
+        const pricedTasks = [];
+        let idx = 0;
+        function priceNext() {
+            if (idx >= list.length) {
+                const totals = pricedTasks.map((t) => t.lowestTotalNum);
+                const minTotal = totals.length > 0 ? Math.min(...totals) : 0;
+                const maxTotal = totals.length > 0 ? Math.max(...totals) : 1;
+                const sumTotal = totals.reduce((a, b) => a + b, 0);
+                const avgTotal = totals.length > 0 ? sumTotal / totals.length : 0;
+                const span = Math.max(maxTotal - minTotal, 1);
+
+                const tasks = pricedTasks.map((t) => {
+                    const ratio = (t.lowestTotalNum - minTotal) / span;
+                    const priceLevel = ratio <= 0.33 ? 'low' : (ratio <= 0.68 ? 'mid' : 'high');
+                    const barHeightPct = Math.max(22, Math.round((t.lowestTotalNum / Math.max(maxTotal, 1)) * 100));
+                    return {
+                        ...t,
+                        priceLevel,
+                        isLowFare: priceLevel === 'low',
+                        isMidFare: priceLevel === 'mid',
+                        isHighFare: priceLevel === 'high',
+                        barHeightPct
+                    };
+                });
+
+                const cheapestTask = tasks.reduce((best, cur) => (!best || cur.lowestTotalNum < best.lowestTotalNum ? cur : best), null);
+                const peakTask = tasks.reduce((top, cur) => (!top || cur.lowestTotalNum > top.lowestTotalNum ? cur : top), null);
+                const selectedTask = tasks.find((t) => Number(t.TaskID) === Number(selectedId)) || null;
+                const bookedCount = tasks.filter((t) => t.isBooked).length;
+                const calendar = buildMonthlyCalendar(tasks);
+
+                const priceStats = {
+                    totalBudget: sumTotal.toFixed(0),
+                    avgDailyCost: avgTotal.toFixed(0),
+                    cheapestLabel: cheapestTask ? `${cheapestTask.monthShort} ${cheapestTask.dayNum} ($${cheapestTask.lowestTotalShort})` : '—',
+                    peakLabel: peakTask ? `${peakTask.monthShort} ${peakTask.dayNum} ($${peakTask.lowestTotalShort})` : '—'
+                };
+
+                return loadFlightOptionsForTask(selectedTask, (oErr, options) => {
+                    if (oErr) return sendToastError(res, oErr);
+                    renderWithToast(res, 'schedule/index', {
+                        authUser,
+                        tasks,
+                        calendar,
+                        priceStats,
+                        selectedTask,
+                        options,
+                        totalTasks: tasks.length,
+                        bookedCount,
+                        pendingCount: tasks.length - bookedCount
+                    }, toastMsg, toastType);
+                });
+            }
+
+            const raw = list[idx++];
+            computeTaskLowestPrice(raw, (minPrice, offerCount) => {
+                const dec = decorateTask(raw, selectedId);
+                const totalNum = (parseFloat(minPrice) || 0) * (Number(raw.Quantity) || 1);
+                pricedTasks.push({
+                    ...dec,
+                    lowestUnitPrice: Number(minPrice).toFixed(2),
+                    lowestTotalNum: totalNum,
+                    lowestTotalShort: Math.round(totalNum).toLocaleString('en-US'),
+                    offerCount
+                });
+                priceNext();
+            });
+        }
+        priceNext();
     });
 }
 
