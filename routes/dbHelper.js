@@ -72,6 +72,74 @@ function getAuthUser(req) {
     };
 }
 
+function buildEntitlementsFromPlan(planRow, isLoggedIn = false) {
+    const planName = (planRow && planRow.PlanName) ? String(planRow.PlanName) : 'Freemium';
+    const fee = planRow && planRow.FeeAmount !== null && planRow.FeeAmount !== undefined ? parseFloat(planRow.FeeAmount) : 0;
+    const maxProjects = (planRow && planRow.PlanID) ? planRow.MaxProjects : 2;
+    const maxSuppliers = (planRow && planRow.PlanID) ? planRow.MaxSuppliers : 5;
+
+    let tierRank = 0; // 0 = Freemium, 1 = Pro Tier, 2 = Enterprise
+    if (/enterprise/i.test(planName) || fee >= 200 || (planRow && planRow.PlanID && maxProjects === null && fee > 0)) {
+        tierRank = 2;
+    } else if (/pro/i.test(planName) || fee > 0) {
+        tierRank = 1;
+    }
+
+    return {
+        isLoggedIn: Boolean(isLoggedIn),
+        planId: (planRow && planRow.PlanID) ? planRow.PlanID : null,
+        planName,
+        billingCycle: (planRow && planRow.BillingCycle) ? planRow.BillingCycle : 'Free',
+        tierRank,
+        isFreemium: tierRank === 0,
+        isPro: tierRank === 1,
+        isProOrAbove: tierRank >= 1,
+        isEnterprise: tierRank >= 2,
+        maxProjects,
+        maxProjectsLabel: maxProjects === null ? 'Unlimited' : String(maxProjects),
+        maxSuppliers,
+        canExportCsv: tierRank >= 1,
+        canPrintPo: tierRank >= 1,
+        canItemizedQuote: tierRank >= 1,
+        canManageBanners: tierRank >= 1,
+        canManageBackup: tierRank >= 2,
+        canManageAnnouncements: tierRank >= 2
+    };
+}
+
+function loadEntitlements(pool, req, callback) {
+    const authUser = getAuthUser(req);
+    if (!authUser || !authUser.companyId) {
+        return callback(buildEntitlementsFromPlan(null, false));
+    }
+    const SQL = `
+        SELECT p.PlanID, p.PlanName, p.BillingCycle, p.MaxProjects, p.MaxSuppliers, p.FeeAmount
+        FROM COMPANY_MVP c
+        LEFT JOIN SUBSCRIPTION_PLAN_PHASE2 p ON c.PlanID = p.PlanID
+        WHERE c.CompanyID = ?
+        LIMIT 1`;
+    pool.execute(SQL, [authUser.companyId], (err, rows) => {
+        if (err || !rows || rows.length === 0) {
+            return callback(buildEntitlementsFromPlan(null, true));
+        }
+        callback(buildEntitlementsFromPlan(rows[0], true));
+    });
+}
+
+function sendUpgradeRequired(req, res, requiredTier, featureLabel) {
+    const currentPlan = (req.entitlements && req.entitlements.planName) ? req.entitlements.planName : 'Freemium';
+    const msg = `Locked Feature (${requiredTier} Required): "${featureLabel}" is not available on your current ${currentPlan} plan.`;
+    if (req.get('HX-Request')) {
+        res.set('HX-Retarget', '#toast');
+        res.set('HX-Reswap', 'innerHTML');
+        return res.status(403).send(`<div class="alert alert-warning shadow border-0 d-flex align-items-center justify-content-between gap-3 mb-2 toast-alert" role="alert" hx-on::after:process="setTimeout(() => this.remove(), 6000)">
+            <div><i class="bi bi-lock-fill me-2"></i>${escapeHtml(msg)}</div>
+            <button type="button" class="btn btn-sm btn-dark text-nowrap" hx-get="/plans" hx-target="#main" hx-push-url="true">Upgrade Plan &rarr;</button>
+        </div>`);
+    }
+    return res.status(403).send(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Upgrade Required — Build-Sync</title><link rel="stylesheet" href="/bootstrap.min.css"><link rel="stylesheet" href="/bootstrap-icons.min.css"></head><body class="bg-light py-5"><div class="container" style="max-width:600px;"><div class="card shadow-sm border-0 p-4 text-center"><div class="display-5 text-warning mb-2"><i class="bi bi-lock-fill"></i></div><h4 class="fw-bold mb-2">${escapeHtml(requiredTier)} Plan Required</h4><p class="text-muted mb-4">${escapeHtml(msg)}</p><div class="d-flex justify-content-center gap-2"><a href="/plans" class="btn btn-warning fw-semibold">Upgrade Subscription Plan &rarr;</a><a href="/" class="btn btn-outline-secondary">Back to Dashboard</a></div></div></div></body></html>`);
+}
+
 function renderWithToast(res, view, data, toastMsg, toastType = 'success', extraPartials = '') {
     res.render(view, data, (err, html) => {
         if (err) {
@@ -326,6 +394,9 @@ module.exports = {
     sendToastError,
     doSQL,
     getAuthUser,
+    buildEntitlementsFromPlan,
+    loadEntitlements,
+    sendUpgradeRequired,
     renderWithToast,
     ensureSchema
 };

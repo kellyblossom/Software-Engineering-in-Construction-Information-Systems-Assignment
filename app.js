@@ -4,7 +4,7 @@ const cookieParser = require('cookie-parser');
 const { engine } = require('express-handlebars');
 
 const configs = require('./config');
-const { getAuthUser, ensureSchema } = require('./routes/dbHelper');
+const { getAuthUser, ensureSchema, loadEntitlements } = require('./routes/dbHelper');
 
 const app = express();
 
@@ -31,6 +31,15 @@ app.use(express.static("node_modules/bootstrap-icons/font"));
 
 // Use MySQL Connection Pool for resilient HTMX concurrent requests (HTMX Lab Section 9.4)
 const connection = db.createPool(configs.db);
+
+// Attach active company's SaaS Subscription Entitlements to req & res.locals for all routes and views
+app.use((req, res, next) => {
+    loadEntitlements(connection, req, (entitlements) => {
+        req.entitlements = entitlements;
+        res.locals.entitlements = entitlements;
+        next();
+    });
+});
 
 connection.query('SELECT 1', (err) => {
     if (err) {
