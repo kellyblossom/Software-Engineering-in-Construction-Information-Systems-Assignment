@@ -70,11 +70,17 @@
                 </td>
                 <td><span class="badge bg-secondary">{{BidCount}} quotes</span></td>
                 <td class="d-flex flex-wrap gap-1">
+                    {{#if ../entitlements.canItemizedQuote}}
                     <button class="btn btn-sm btn-warning fw-semibold"
                             hx-get="/supplier/rfq/{{OrderID}}/quote-form"
                             hx-target="#supplier-quote-builder">
                         <i class="bi bi-calculator me-1"></i>Quote Line Items
                     </button>
+                    {{else}}
+                    <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/plans" hx-target="#main" hx-push-url="true" title="Upgrade to Pro Tier for Itemized Line-Item Quotes">
+                        <i class="bi bi-lock-fill text-warning me-1"></i>Itemized <span class="badge bg-primary">PRO</span>
+                    </button>
+                    {{/if}}
                     <button class="btn btn-sm btn-outline-info text-dark"
                             hx-get="/orders/{{OrderID}}/items" hx-target="#main" hx-push-url="true">
                         <i class="bi bi-eye me-1"></i>Inspect Cart

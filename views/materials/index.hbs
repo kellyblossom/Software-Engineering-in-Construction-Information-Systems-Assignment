@@ -4,9 +4,15 @@
         <p class="text-muted small mb-0">Active keyword search, Category &amp; Supplier filtering, Infinite Scroll, Photo Upload, and Supplier CRUD.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
+        {{#if entitlements.canExportCsv}}
         <a class="btn btn-outline-success btn-sm" href="/materials/export.csv">
             <i class="bi bi-filetype-csv me-1"></i>Export Price Book CSV
         </a>
+        {{else}}
+        <button type="button" class="btn btn-outline-secondary btn-sm" hx-get="/plans" hx-target="#main" hx-push-url="true" title="Upgrade to Pro Tier to export CSV">
+            <i class="bi bi-lock-fill text-warning me-1"></i>Export CSV <span class="badge bg-primary ms-1">PRO</span>
+        </button>
+        {{/if}}
         <a class="btn btn-outline-dark btn-sm" href="/categories" hx-get="/categories" hx-target="#main" hx-push-url="true">
             <i class="bi bi-tags me-1"></i>Manage Material Categories
         </a>

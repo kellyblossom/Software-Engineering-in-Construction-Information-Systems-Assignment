@@ -6,9 +6,15 @@
     <div class="d-flex flex-wrap align-items-center gap-2">
         <span class="badge bg-info text-dark px-2 py-2">{{counts.contractorCount}} Contractors</span>
         <span class="badge bg-warning text-dark px-2 py-2">{{counts.supplierCount}} Suppliers</span>
+        {{#if entitlements.canExportCsv}}
         <a class="btn btn-outline-success btn-sm" href="/companies/export.csv">
             <i class="bi bi-filetype-csv me-1"></i>Export Partners CSV
         </a>
+        {{else}}
+        <button type="button" class="btn btn-outline-secondary btn-sm" hx-get="/plans" hx-target="#main" hx-push-url="true" title="Upgrade to Pro Tier to export CSV">
+            <i class="bi bi-lock-fill text-warning me-1"></i>Export CSV <span class="badge bg-primary ms-1">PRO</span>
+        </button>
+        {{/if}}
         <a class="btn btn-warning btn-sm fw-semibold" href="/plans" hx-get="/plans" hx-target="#main" hx-push-url="true">
             <i class="bi bi-stars me-1"></i>View Subscription Plans
         </a>

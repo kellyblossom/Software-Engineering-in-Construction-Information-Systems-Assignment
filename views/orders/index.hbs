@@ -9,9 +9,15 @@
         <a class="btn btn-outline-primary btn-sm" href="/backup" hx-get="/backup" hx-target="#main" hx-push-url="true">
             <i class="bi bi-shield-check me-1"></i>Backup Contingency (BC6)
         </a>
+        {{#if entitlements.canExportCsv}}
         <a class="btn btn-outline-success btn-sm" href="/orders/export.csv">
             <i class="bi bi-filetype-csv me-1"></i>Export Orders CSV
         </a>
+        {{else}}
+        <button type="button" class="btn btn-outline-secondary btn-sm" hx-get="/plans" hx-target="#main" hx-push-url="true" title="Upgrade to Pro Tier to export CSV">
+            <i class="bi bi-lock-fill text-warning me-1"></i>Export CSV <span class="badge bg-primary ms-1">PRO</span>
+        </button>
+        {{/if}}
     </div>
 </div>
 

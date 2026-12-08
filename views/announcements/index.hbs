@@ -20,7 +20,8 @@
     <button type="submit" class="btn btn-dark"><i class="bi bi-search me-1"></i>Search</button>
 </form>
 
-<!-- Publish New Construction Tender / Industry News Bulletin -->
+<!-- Publish New Construction Tender / Industry News Bulletin (Enterprise Only) -->
+{{#if entitlements.canManageAnnouncements}}
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-header bg-dark text-white fw-bold py-2">
         <i class="bi bi-plus-circle me-1"></i>Publish New Tender Invitation or Industry Announcement
@@ -55,6 +56,18 @@
         </form>
     </div>
 </div>
+{{else}}
+<div class="alert alert-light border border-success shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-success me-2"><i class="bi bi-lock-fill me-1"></i>ENTERPRISE ONLY</span>
+        <strong>Publishing Public Tenders &amp; Bulletins is locked on {{entitlements.planName}}.</strong>
+        <div class="small text-muted mt-1">All users can read tenders &amp; news. Upgrade to <strong>Enterprise ($499/yr)</strong> to publish and manage official tender notices.</div>
+    </div>
+    <button type="button" class="btn btn-success btn-sm fw-semibold text-nowrap" hx-get="/plans" hx-target="#main" hx-push-url="true">
+        <i class="bi bi-stars me-1"></i>Upgrade to Enterprise &rarr;
+    </button>
+</div>
+{{/if}}
 
 <div class="table-responsive">
     <table class="table table-bordered table-hover bg-white shadow-sm align-middle mb-0">
