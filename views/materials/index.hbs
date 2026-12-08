@@ -92,7 +92,7 @@
                     {{/each}}
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label small text-muted mb-1">Material Category</label>
                 <select name="CategoryID" class="form-select" required>
                     {{#each categories}}
@@ -108,9 +108,9 @@
                 <label class="form-label small text-muted mb-1">Base Price ($)</label>
                 <input type="number" step="0.01" min="0" name="BasePrice" class="form-control" placeholder="0.00" required>
             </div>
-            <div class="col-md-1">
-                <button type="submit" class="btn btn-success w-100 fw-semibold">
-                    <i class="bi bi-plus-lg"></i> Add
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-success w-100 fw-semibold text-nowrap">
+                    <i class="bi bi-plus-lg"></i> Add Material
                 </button>
             </div>
         </form>
