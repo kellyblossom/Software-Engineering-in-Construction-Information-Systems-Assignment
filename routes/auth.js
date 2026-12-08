@@ -76,12 +76,52 @@ function renderLandingAfterAuth(req, res, authUser, toastMsg, toastType = 'succe
 
         app.connection.query(statsSQL, (err, stats) => {
             app.connection.query(trackingSQL, (err2, orders) => {
-                renderWithToast(res, 'dashboard', {
-                    authUser,
-                    activeStatus: 'All',
-                    stats: stats && stats[0] ? stats[0] : {},
-                    orders: decorateOrderFlags(orders)
-                }, toastMsg, toastType, headerPartial);
+                const flashSQL = `
+                    SELECT m.MaterialID, m.MaterialName, ROUND(m.BasePrice, 2) AS BasePrice,
+                           COALESCE(c.CategoryName, 'General') AS CategoryName,
+                           COALESCE(s.CompanyName, 'Verified Supplier') AS SupplierName
+                    FROM MATERIAL_MVP m
+                    LEFT JOIN CATEGORY_PHASE2 c ON m.CategoryID = c.CategoryID
+                    LEFT JOIN COMPANY_MVP s ON m.SupplierID = s.CompanyID
+                    WHERE m.BasePrice > 0
+                    ORDER BY m.BasePrice ASC
+                    LIMIT 4`;
+                const newsSQL = `
+                    SELECT ArticleID, Title, PublishDate, ArticleType
+                    FROM ANNOUNCEMENT_FUTURE
+                    ORDER BY PublishDate DESC, ArticleID DESC
+                    LIMIT 3`;
+                const bannerSQL = `
+                    SELECT b.AdID, b.SupplierID, b.AdTitle, b.ImageURL, b.EndDate,
+                           s.CompanyName AS SupplierName
+                    FROM BANNER_AD_FUTURE b
+                    LEFT JOIN COMPANY_MVP s ON b.SupplierID = s.CompanyID
+                    WHERE (b.StartDate IS NULL OR b.StartDate <= CURDATE())
+                      AND (b.EndDate IS NULL OR b.EndDate >= CURDATE())
+                    ORDER BY b.AdID DESC
+                    LIMIT 2`;
+
+                app.connection.query(flashSQL, (err3, flashDeals) => {
+                    app.connection.query(newsSQL, (err4, rawNews) => {
+                        app.connection.query(bannerSQL, (err5, activeBanners) => {
+                            const announcements = (rawNews || []).map((n) => ({
+                                ...n,
+                                isTender: n.ArticleType === 'Tender',
+                                isSystem: n.ArticleType === 'System'
+                            }));
+                            renderWithToast(res, 'dashboard', {
+                                authUser,
+                                activeStatus: 'All',
+                                filterAll: true,
+                                stats: stats && stats[0] ? stats[0] : {},
+                                orders: decorateOrderFlags(orders),
+                                flashDeals: flashDeals || [],
+                                announcements,
+                                banners: activeBanners || []
+                            }, toastMsg, toastType, headerPartial);
+                        });
+                    });
+                });
             });
         });
     });
