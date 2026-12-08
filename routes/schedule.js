@@ -165,18 +165,28 @@ function loadFlightOptionsForTask(task, callback) {
 function computeTaskLowestPrice(task, callback) {
     const matLike = `%${task.MaterialKeyword || ''}%`;
     const catLike = task.CategoryKeyword ? `%${task.CategoryKeyword}%` : '%__NONE__%';
-    const SQL = `
+    // Match exact MaterialName keyword first so calendar lowest-fare matches the #1 Economy card 100%
+    const exactSQL = `
         SELECT MIN(m.BasePrice) AS minPrice, COUNT(*) AS offerCount
         FROM MATERIAL_MVP m
-        LEFT JOIN CATEGORY_PHASE2 c ON m.CategoryID = c.CategoryID
-        WHERE (m.MaterialName LIKE ? OR c.CategoryName LIKE ?) AND m.BasePrice > 0`;
-    app.connection.execute(SQL, [matLike, catLike], (err, rows) => {
+        WHERE m.MaterialName LIKE ? AND m.BasePrice > 0`;
+    app.connection.execute(exactSQL, [matLike], (err, rows) => {
         if (!err && rows && rows[0] && rows[0].minPrice !== null) {
             return callback(parseFloat(rows[0].minPrice) || 0, Number(rows[0].offerCount) || 1);
         }
-        app.connection.query("SELECT MIN(BasePrice) AS minPrice FROM MATERIAL_MVP WHERE BasePrice > 0", (fErr, fRows) => {
-            const p = (!fErr && fRows && fRows[0] && fRows[0].minPrice !== null) ? parseFloat(fRows[0].minPrice) : 25;
-            callback(p, 1);
+        const catSQL = `
+            SELECT MIN(m.BasePrice) AS minPrice, COUNT(*) AS offerCount
+            FROM MATERIAL_MVP m
+            LEFT JOIN CATEGORY_PHASE2 c ON m.CategoryID = c.CategoryID
+            WHERE c.CategoryName LIKE ? AND m.BasePrice > 0`;
+        app.connection.execute(catSQL, [catLike], (cErr, cRows) => {
+            if (!cErr && cRows && cRows[0] && cRows[0].minPrice !== null) {
+                return callback(parseFloat(cRows[0].minPrice) || 0, Number(cRows[0].offerCount) || 1);
+            }
+            app.connection.query("SELECT MIN(BasePrice) AS minPrice FROM MATERIAL_MVP WHERE BasePrice > 0", (fErr, fRows) => {
+                const p = (!fErr && fRows && fRows[0] && fRows[0].minPrice !== null) ? parseFloat(fRows[0].minPrice) : 25;
+                callback(p, 1);
+            });
         });
     });
 }
@@ -282,8 +292,8 @@ function renderSchedulePage(req, res, selectedTaskIdParam = null, toastMsg = nul
                 const calendar = buildMonthlyCalendar(tasks);
 
                 const priceStats = {
-                    totalBudget: sumTotal.toFixed(0),
-                    avgDailyCost: avgTotal.toFixed(0),
+                    totalBudget: Math.round(sumTotal).toLocaleString('en-US'),
+                    avgDailyCost: Math.round(avgTotal).toLocaleString('en-US'),
                     cheapestLabel: cheapestTask ? `${cheapestTask.monthShort} ${cheapestTask.dayNum} ($${cheapestTask.lowestTotalShort})` : '—',
                     peakLabel: peakTask ? `${peakTask.monthShort} ${peakTask.dayNum} ($${peakTask.lowestTotalShort})` : '—'
                 };
