@@ -102,6 +102,7 @@ function buildEntitlementsFromPlan(planRow, isLoggedIn = false) {
         canPrintPo: tierRank >= 1,
         canItemizedQuote: tierRank >= 1,
         canManageBanners: tierRank >= 1,
+        canRateSuppliers: tierRank >= 1,
         canManageBackup: tierRank >= 2,
         canManageAnnouncements: tierRank >= 2
     };
@@ -169,17 +170,17 @@ function ensureSchema(pool, done) {
                 next();
             });
         },
-        // 1. Check and expand ORDER_MVP chk_orderStatus constraint
+        // 1. Check and expand ORDER_MVP chk_orderStatus constraint (including Rejected for QC Gate)
         (next) => {
             const q = `SELECT CHECK_CLAUSE FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS
                        WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'chk_orderStatus'`;
             pool.query(q, (err, rows) => {
                 if (err || !rows || rows.length === 0) return next();
                 const clause = String(rows[0].CHECK_CLAUSE || '');
-                if (clause.includes('Draft') && clause.includes('Shipped')) return next();
+                if (clause.includes('Draft') && clause.includes('Shipped') && clause.includes('Rejected')) return next();
                 pool.query("ALTER TABLE ORDER_MVP DROP CHECK chk_orderStatus", () => {
                     pool.query(
-                        "ALTER TABLE ORDER_MVP ADD CONSTRAINT chk_orderStatus CHECK (Status IN ('Draft', 'Pending', 'Approved', 'Shipped', 'Delivered'))",
+                        "ALTER TABLE ORDER_MVP ADD CONSTRAINT chk_orderStatus CHECK (Status IN ('Draft', 'Pending', 'Approved', 'Shipped', 'Delivered', 'Rejected'))",
                         () => next()
                     );
                 });
@@ -465,6 +466,33 @@ function ensureSchema(pool, done) {
                     pool.query(seedSchedule, () => next());
                 });
             });
+        },
+        // 13. Ensure COMPANY_MVP 5-Star Rating & Blacklist columns (Proposal Section 3, 4, 6)
+        (next) => {
+            const cols = [
+                ['COMPANY_MVP', 'RatingAvg', "DECIMAL(3,2) NOT NULL DEFAULT 4.50"],
+                ['COMPANY_MVP', 'RatingCount', "INT NOT NULL DEFAULT 1"],
+                ['COMPANY_MVP', 'IsBlacklisted', "TINYINT(1) NOT NULL DEFAULT 0"],
+                ['COMPANY_MVP', 'BlacklistReason', "VARCHAR(255) DEFAULT NULL"],
+                ['ORDER_MVP', 'COCQCertRef', "VARCHAR(120) DEFAULT NULL"],
+                ['ORDER_MVP', 'QualityStatus', "VARCHAR(30) NOT NULL DEFAULT 'Pending'"],
+                ['ORDER_MVP', 'InspectionNotes', "VARCHAR(255) DEFAULT NULL"]
+            ];
+            let i = 0;
+            function addNextCol() {
+                if (i >= cols.length) return next();
+                const [tbl, col, def] = cols[i++];
+                const q = `SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
+                           WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`;
+                pool.execute(q, [tbl, col], (err, rows) => {
+                    if (!err && rows && rows[0].cnt === 0) {
+                        pool.query(`ALTER TABLE ${tbl} ADD COLUMN ${col} ${def}`, () => addNextCol());
+                    } else {
+                        addNextCol();
+                    }
+                });
+            }
+            addNextCol();
         }
     ];
 
