@@ -117,7 +117,8 @@ app.get('/favicon.ico', (req, res) => res.status(204).end());
 
 // Wildcard Route for Full-Page Reload & Browser Back/Forward History Restore (HTMX Lab Section 5 & 9.2)
 app.get(/.*/, (req, res, next) => {
-    if (req.get("HX-Request") && !req.get("HX-History-Restore-Request")) {
+    const isDirectExportOrPrint = req.path.endsWith('.csv') || /^\/orders\/\d+\/po$/.test(req.path);
+    if (isDirectExportOrPrint || (req.get("HX-Request") && !req.get("HX-History-Restore-Request"))) {
         next();
     } else {
         res.render('index', {
@@ -156,6 +157,10 @@ app.use('/companies', companies);
 const plans = require('./routes/plans');
 plans.connection = connection;
 app.use('/plans', plans);
+
+const backup = require('./routes/backup');
+backup.connection = connection;
+app.use('/backup', backup);
 
 app.listen(configs.port, function () {
     console.log(`Build-Sync Web Server listening on port ${configs.port}!`);
