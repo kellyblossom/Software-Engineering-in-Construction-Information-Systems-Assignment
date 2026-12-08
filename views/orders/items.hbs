@@ -2,13 +2,18 @@
     <button class="btn btn-secondary btn-sm" hx-get="/orders" hx-target="#main" hx-push-url="true">
         <i class="bi bi-arrow-left me-1"></i>Back to Contractor RFQs
     </button>
-    {{#if order.isDraft}}
-        {{#if hasItems}}
-        <button class="btn btn-warning fw-bold btn-sm px-3" hx-post="/orders/send/{{order.OrderID}}" hx-target="#main" hx-push-url="/orders">
-            <i class="bi bi-send-fill me-1"></i>Finalize &amp; Send RFQ #{{order.OrderID}} to Suppliers
-        </button>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-dark btn-sm" href="/orders/{{order.OrderID}}/po" target="_blank">
+            <i class="bi bi-printer me-1"></i>Printable PO / RFQ Sheet
+        </a>
+        {{#if order.isDraft}}
+            {{#if hasItems}}
+            <button class="btn btn-warning fw-bold btn-sm px-3" hx-post="/orders/send/{{order.OrderID}}" hx-target="#main" hx-push-url="/orders">
+                <i class="bi bi-send-fill me-1"></i>Finalize &amp; Send RFQ #{{order.OrderID}} to Suppliers
+            </button>
+            {{/if}}
         {{/if}}
-    {{/if}}
+    </div>
 </div>
 
 <div class="card shadow-sm border-0 mb-4">

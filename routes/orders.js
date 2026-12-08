@@ -8,6 +8,7 @@ const {
 } = require('./dbHelper');
 
 function decorateOrder(o) {
+    const isAwarded = o.Status === 'Approved' || o.Status === 'Shipped' || o.Status === 'Delivered';
     return {
         ...o,
         EstimatedTotal: o.EstimatedTotal !== null && o.EstimatedTotal !== undefined ? Number(o.EstimatedTotal).toFixed(2) : '0.00',
@@ -15,7 +16,8 @@ function decorateOrder(o) {
         isPending: o.Status === 'Pending',
         isApproved: o.Status === 'Approved',
         isShipped: o.Status === 'Shipped',
-        isDelivered: o.Status === 'Delivered'
+        isDelivered: o.Status === 'Delivered',
+        isAwarded
     };
 }
 
@@ -381,6 +383,71 @@ app.post('/:id/confirm-delivery', (req, res) => {
             return sendToastError(res, 'Only Shipped orders can be confirmed as Delivered.');
         }
         renderOrders(req, res, `Order #${orderId} confirmed as Delivered on construction site!`);
+    });
+});
+
+// 9. Printable Official Purchase Order / RFQ Voucher (GET /orders/:id/po)
+app.get('/:id/po', (req, res) => {
+    const orderId = req.params.id;
+    const orderSQL = `
+        SELECT o.OrderID, o.OrderDate, o.Status,
+               c.CompanyID AS ContractorID, c.CompanyName AS ContractorName,
+               c.TaxCode AS ContractorTaxCode, c.Address AS ContractorAddress
+        FROM ORDER_MVP o
+        LEFT JOIN COMPANY_MVP c ON o.ContractorID = c.CompanyID
+        WHERE o.OrderID = ?`;
+
+    const quoteSQL = `
+        SELECT q.QuoteID, ROUND(q.QuotedTotal, 2) AS QuotedTotal, q.Status,
+               s.CompanyID AS SupplierID, s.CompanyName AS SupplierName,
+               s.TaxCode AS SupplierTaxCode, s.Address AS SupplierAddress
+        FROM QUOTE_MVP q
+        LEFT JOIN COMPANY_MVP s ON q.SupplierID = s.CompanyID
+        WHERE q.OrderID = ? AND q.Status = 'Accepted'
+        LIMIT 1`;
+
+    const backupSQL = `
+        SELECT bp.PlanID, ROUND(bp.Fee, 2) AS Fee, bp.TriggerCondition, bp.Status,
+               s.CompanyName AS BackupSupplierName
+        FROM BACKUP_PLAN_FUTURE bp
+        LEFT JOIN COMPANY_MVP s ON bp.BackupSupplierID = s.CompanyID
+        WHERE bp.PrimaryOrderID = ?
+        ORDER BY bp.PlanID DESC
+        LIMIT 1`;
+
+    app.connection.execute(orderSQL, [orderId], (err, oRows) => {
+        if (err || !oRows || oRows.length === 0) {
+            return res.status(404).send('Order / Purchase Order not found.');
+        }
+        const order = decorateOrder(oRows[0]);
+        app.connection.execute(quoteSQL, [orderId], (qErr, qRows) => {
+            const winningQuote = (!qErr && qRows && qRows[0]) ? qRows[0] : null;
+            const quoteIdParam = winningQuote ? winningQuote.QuoteID : -1;
+            const itemsSQL = `
+                SELECT oi.MaterialID, m.MaterialName, oi.Quantity,
+                       ROUND(COALESCE(qi.QuotedUnitPrice, oi.UnitPrice), 2) AS EffectiveUnitPrice,
+                       ROUND(oi.Quantity * COALESCE(qi.QuotedUnitPrice, oi.UnitPrice), 2) AS LineTotal
+                FROM ORDER_ITEM_MVP oi
+                JOIN MATERIAL_MVP m ON oi.MaterialID = m.MaterialID
+                LEFT JOIN QUOTE_ITEM_PHASE2 qi ON qi.QuoteID = ? AND qi.MaterialID = oi.MaterialID
+                WHERE oi.OrderID = ?
+                ORDER BY oi.MaterialID ASC`;
+
+            app.connection.execute(itemsSQL, [quoteIdParam, orderId], (iErr, items) => {
+                app.connection.execute(backupSQL, [orderId], (bErr, bRows) => {
+                    const lineSum = (items || []).reduce((acc, it) => acc + (parseFloat(it.LineTotal) || 0), 0);
+                    const finalTotal = winningQuote ? Number(winningQuote.QuotedTotal).toFixed(2) : lineSum.toFixed(2);
+                    res.render('orders/purchaseOrder', {
+                        order,
+                        winningQuote,
+                        backupPlan: (!bErr && bRows && bRows[0]) ? bRows[0] : null,
+                        items: items || [],
+                        finalTotal,
+                        generatedAt: new Date().toISOString().slice(0, 10)
+                    });
+                });
+            });
+        });
     });
 });
 

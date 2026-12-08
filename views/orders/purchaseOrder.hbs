@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Build-Sync Purchase Order #{{order.OrderID}}</title>
+    <link rel="stylesheet" href="/bootstrap.min.css">
+    <link rel="stylesheet" href="/bootstrap-icons.min.css">
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; }
+            .po-sheet { box-shadow: none !important; border: 0 !important; }
+        }
+    </style>
+</head>
+<body class="bg-light py-4">
+    <div class="container" style="max-width: 880px;">
+        <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+            <a href="/orders" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Back to Build-Sync Orders
+            </a>
+            <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="window.print()">
+                <i class="bi bi-printer-fill me-1"></i>Print / Save PDF Voucher
+            </button>
+        </div>
+
+        <div class="card shadow-sm po-sheet border-0 p-4 p-md-5 bg-white">
+            <div class="d-flex flex-wrap justify-content-between align-items-start border-bottom pb-3 mb-4">
+                <div>
+                    <div class="text-uppercase small fw-bold text-primary">Build-Sync Construction Procurement Platform</div>
+                    <h2 class="fw-bold mb-1">
+                        {{#if order.isAwarded}}Official Purchase Order #PO-{{order.OrderID}}{{else}}RFQ Specification #RFQ-{{order.OrderID}}{{/if}}
+                    </h2>
+                    <div class="small text-muted">Order Date: {{order.OrderDate}} &bull; Generated: {{generatedAt}}</div>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-dark fs-6 px-3 py-2">{{order.Status}}</span>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <div class="p-3 bg-light rounded h-100">
+                        <div class="text-uppercase small fw-bold text-muted mb-1">Buyer (General Contractor)</div>
+                        <div class="fw-bold fs-6">{{order.ContractorName}}</div>
+                        <div class="small">Tax Code: <code>{{order.ContractorTaxCode}}</code></div>
+                        <div class="small text-muted">{{order.ContractorAddress}}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-3 bg-light rounded h-100">
+                        <div class="text-uppercase small fw-bold text-muted mb-1">Awarded Vendor (Material Supplier)</div>
+                        {{#if winningQuote}}
+                        <div class="fw-bold fs-6">{{winningQuote.SupplierName}}</div>
+                        <div class="small">Tax Code: <code>{{winningQuote.SupplierTaxCode}}</code> &bull; Quote #{{winningQuote.QuoteID}}</div>
+                        <div class="small text-muted">{{winningQuote.SupplierAddress}}</div>
+                        {{else}}
+                        <div class="text-muted small">Pending supplier quotation award (Catalog reference estimate shown below).</div>
+                        {{/if}}
+                    </div>
+                </div>
+            </div>
+
+            {{#if backupPlan}}
+            <div class="alert alert-info py-2 small mb-4">
+                <i class="bi bi-shield-check me-1"></i>
+                <strong>Supply Chain Backup Plan #{{backupPlan.PlanID}} ({{backupPlan.Status}}):</strong>
+                Standby Supplier <strong>{{backupPlan.BackupSupplierName}}</strong> &bull; Fee ${{backupPlan.Fee}} &bull; Trigger: {{backupPlan.TriggerCondition}}
+            </div>
+            {{/if}}
+
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Material ID</th>
+                            <th>Material Specification</th>
+                            <th class="text-end">Quantity</th>
+                            <th class="text-end">Unit Price ($)</th>
+                            <th class="text-end">Subtotal ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each items}}
+                        <tr>
+                            <td>#{{MaterialID}}</td>
+                            <td class="fw-semibold">{{MaterialName}}</td>
+                            <td class="text-end">{{Quantity}}</td>
+                            <td class="text-end">${{EffectiveUnitPrice}}</td>
+                            <td class="text-end fw-semibold">${{LineTotal}}</td>
+                        </tr>
+                        {{/each}}
+                        {{#unless items}}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-3">No line items attached to this order.</td>
+                        </tr>
+                        {{/unless}}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light">
+                            <th colspan="4" class="text-end fs-5">Total Contract / Voucher Amount:</th>
+                            <th class="text-end fs-5 text-success">${{finalTotal}}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="row pt-4 mt-2 border-top small text-muted">
+                <div class="col-6">
+                    <div class="fw-semibold text-dark mb-4">Authorized Contractor Representative</div>
+                    <div>_______________________________________</div>
+                </div>
+                <div class="col-6 text-end">
+                    <div class="fw-semibold text-dark mb-4">Authorized Supplier Representative</div>
+                    <div>_______________________________________</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
